@@ -637,7 +637,7 @@ function renderAll() {
   const structural = signature !== structureKey;
   if (structural) structureKey = signature;
   renderHud();
-  sceneApi?.sync(state, { structural });
+  sceneApi?.sync(state, { structural, selected: selectedRoom });
 }
 
 function resetOffice() {

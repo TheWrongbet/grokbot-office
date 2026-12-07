@@ -10,8 +10,26 @@ const STATUS_COLOR = {
   unknown: "#a7a29a",
 };
 
-const CELL_W = 9.4;
-const CELL_D = 8.2;
+const CELL_W = 15.2;
+const CELL_D = 12.2;
+const FACE_S = 2.5;
+const FACE_Y = 1.55;
+const RUG_COLOR = {
+  research: 0x2f6a5a,
+  trading: 0x1a4a72,
+  writing: 0x5a4570,
+  manager: 0x6a4030,
+  mail: 0x4a463c,
+  desk: 0x7a5a3c,
+  project: 0x3e5a40,
+  kitchen: 0x6a4834,
+  coffee: 0x7a3c34,
+  workshop: 0x2c3a48,
+  claims: 0x5a4a3c,
+  property: 0x355060,
+  clinic: 0x3a5a62,
+  lounge: 0x7a2430,
+};
 
 export function createScene(canvas, labelRoot) {
   const renderer = new THREE.WebGLRenderer({
@@ -117,15 +135,16 @@ export function createScene(canvas, labelRoot) {
     bookD: new THREE.MeshStandardMaterial({ color: 0x6f8f62, roughness: 0.7 }),
     bookE: new THREE.MeshStandardMaterial({ color: 0x7a5c8a, roughness: 0.7 }),
   };
+  const nightCity = cityTexture();
+  const daySky = daySkyTexture();
   const cityMat = new THREE.MeshStandardMaterial({
     side: THREE.DoubleSide,
-    map: cityTexture(),
-    emissiveMap: null,
+    map: nightCity,
+    emissiveMap: nightCity,
     emissive: 0xffffff,
     emissiveIntensity: 0.85,
     roughness: 1,
   });
-  cityMat.emissiveMap = cityMat.map;
 
   let mode = "night";
   let tour = false;
@@ -152,28 +171,31 @@ export function createScene(canvas, labelRoot) {
   function applyMode(next) {
     mode = next === "day" ? "day" : "night";
     const day = mode === "day";
-    scene.background = new THREE.Color(day ? 0xc5d7ea : 0x07090f);
-    scene.fog = new THREE.Fog(day ? 0xd5e3f0 : 0x0c1018, day ? 70 : 55, 140);
-    renderer.toneMappingExposure = day ? 1.05 : 1.18;
-    hemi.color.set(day ? 0xd7ecff : 0x6e88b0);
-    hemi.groundColor.set(day ? 0xe6d2ae : 0x5a4634);
-    hemi.intensity = day ? 0.85 : 0.7;
-    ambient.color.set(day ? 0xfff6ea : 0xffe6c4);
-    ambient.intensity = day ? 0.28 : 0.34;
-    sun.color.set(day ? 0xfff3d2 : 0xffe1b5);
-    sun.intensity = day ? 1.65 : 1.05;
-    sun.position.set(day ? -18 : -6, 26, day ? 14 : -10);
-    fill.intensity = day ? 0.45 : 0.85;
-    fill.color.set(day ? 0xfff6ea : 0xffd7a4);
-    mats.floor.color.set(day ? 0xe0c09a : 0xc49a6c);
-    mats.wall.color.set(day ? 0xe7e1d6 : 0x2a2833);
-    mats.glass.opacity = day ? 0.22 : 0.08;
-    mats.glass.color.set(day ? 0xd5ebf8 : 0x8fb4d0);
-    cityMat.emissiveIntensity = day ? 0.22 : 1.35;
-    mats.bulb.emissiveIntensity = day ? 0.8 : 3.2;
-    mats.pool.opacity = day ? 0.1 : 0.28;
-    mats.screen.emissiveIntensity = day ? 0.45 : 1.05;
-    mats.screenGreen.emissiveIntensity = day ? 0.4 : 1;
+    scene.background = new THREE.Color(day ? 0x8ec4ef : 0x05070d);
+    scene.fog = new THREE.Fog(day ? 0xd7ebf8 : 0x070910, day ? 90 : 40, day ? 180 : 110);
+    renderer.toneMappingExposure = day ? 1.14 : 0.78;
+    hemi.color.set(day ? 0xcfe9ff : 0x1a2744);
+    hemi.groundColor.set(day ? 0xf0d7b0 : 0x1a140e);
+    hemi.intensity = day ? 1.05 : 0.34;
+    ambient.color.set(day ? 0xfff4e4 : 0x8ea0be);
+    ambient.intensity = day ? 0.62 : 0.2;
+    sun.color.set(day ? 0xfff7ea : 0x9eb4d8);
+    sun.intensity = day ? 2.55 : 0.22;
+    sun.position.set(day ? -22 : 4, day ? 32 : 18, day ? 10 : -12);
+    fill.intensity = day ? 0.35 : 0.28;
+    fill.color.set(day ? 0xfff6ea : 0xffc98a);
+    mats.floor.color.set(day ? 0xf2d2a4 : 0x5c4332);
+    mats.wall.color.set(day ? 0xf4efe6 : 0x12141c);
+    mats.glass.opacity = day ? 0.12 : 0.2;
+    mats.glass.color.set(day ? 0xe7f6ff : 0x102033);
+    cityMat.map = day ? daySky : nightCity;
+    cityMat.emissiveMap = cityMat.map;
+    cityMat.emissiveIntensity = day ? 0.35 : 1.55;
+    cityMat.needsUpdate = true;
+    mats.bulb.emissiveIntensity = day ? 0.25 : 4.5;
+    mats.pool.opacity = day ? 0.05 : 0.38;
+    mats.screen.emissiveIntensity = day ? 0.28 : 1.65;
+    mats.screenGreen.emissiveIntensity = day ? 0.22 : 1.7;
   }
 
   function resize() {
@@ -221,9 +243,9 @@ export function createScene(canvas, labelRoot) {
 
   function pendant(parent, x, z) {
     add(parent, "cyl", "metal", x, 3.35, z, 0.03, 0.7, 0.03, false);
-    add(parent, "cyl", "woodDark", x, 3.05, z, 0.34, 0.12, 0.34, false);
-    add(parent, "sphere", "bulb", x, 2.82, z, 0.22, 0.22, 0.22, false);
-    const pool = add(parent, "circle", "pool", x, 0.035, z, 2.15, 2.15, 1, false);
+    add(parent, "cyl", "woodDark", x, 3.15, z, 0.55, 0.16, 0.55, false);
+    add(parent, "sphere", "bulb", x, 2.9, z, 0.34, 0.28, 0.34, false);
+    const pool = add(parent, "circle", "pool", x, 0.04, z, 2.6, 2.6, 1, false);
     pool.rotation.x = -Math.PI / 2;
     pool.receiveShadow = false;
   }
@@ -377,8 +399,8 @@ export function createScene(canvas, labelRoot) {
   }
 
   function botSlots(count) {
-    const cols = Math.min(4, Math.max(1, count));
-    const spacing = Math.min(1.55, (CELL_W - 1.8) / cols);
+    const cols = Math.min(count, 5);
+    const spacing = Math.min(2.9, (CELL_W - 1.8) / Math.max(1, cols));
     const slots = [];
     for (let i = 0; i < count; i += 1) {
       const col = i % cols;
@@ -386,10 +408,73 @@ export function createScene(canvas, labelRoot) {
       const rowCount = Math.min(cols, count - row * cols);
       slots.push({
         x: (col - (rowCount - 1) / 2) * spacing,
-        z: 1.55 + row * 1.25,
+        z: 0.7 + row * 3.05,
       });
     }
     return slots;
+  }
+
+  function markRoom(zone, room, kind) {
+    const rugMat = new THREE.MeshStandardMaterial({
+      color: RUG_COLOR[kind] || 0x5c4636,
+      roughness: 0.94,
+    });
+    rugMat.userData.unique = true;
+    const rug = new THREE.Mesh(geos.box, rugMat);
+    rug.scale.set(CELL_W - 0.7, 0.045, CELL_D - 0.7);
+    rug.position.y = 0.035;
+    rug.receiveShadow = true;
+    zone.add(rug);
+    const plaque = document.createElement("canvas");
+    plaque.width = 512;
+    plaque.height = 128;
+    const context = plaque.getContext("2d");
+    context.clearRect(0, 0, 512, 128);
+    context.fillStyle = "rgba(10, 12, 18, 0.78)";
+    context.fillRect(24, 28, 464, 72);
+    context.fillStyle = "#f6f2ea";
+    context.font = "600 40px ui-sans-serif, system-ui, sans-serif";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText(Array.from(String(room)).slice(0, 28).join(""), 256, 66);
+    const texture = new THREE.CanvasTexture(plaque);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.userData.unique = true;
+    const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false });
+    material.userData.unique = true;
+    const label = new THREE.Mesh(geos.plane, material);
+    label.rotation.x = -Math.PI / 2;
+    label.position.set(0, 0.07, -CELL_D * 0.36);
+    label.scale.set(3.6, 0.9, 1);
+    zone.add(label);
+  }
+
+  function partitions(cols, rows, originX, originZ) {
+    const height = 1.15;
+    for (let col = 1; col < cols; col += 1) {
+      const x = originX + (col - 0.5) * CELL_W;
+      for (let row = 0; row < rows; row += 1) {
+        const z = originZ + row * CELL_D;
+        add(world, "box", "trim", x, height / 2, z - 1.15, 0.1, height, CELL_D * 0.34);
+        add(world, "box", "trim", x, height / 2, z + 1.15, 0.1, height, CELL_D * 0.34);
+        const glass = add(world, "box", "glass", x, height * 0.72, z - 1.15, 0.04, height * 0.4, CELL_D * 0.3, false);
+        glass.castShadow = false;
+        const glassB = add(world, "box", "glass", x, height * 0.72, z + 1.15, 0.04, height * 0.4, CELL_D * 0.3, false);
+        glassB.castShadow = false;
+      }
+    }
+    for (let row = 1; row < rows; row += 1) {
+      const z = originZ + (row - 0.5) * CELL_D;
+      for (let col = 0; col < cols; col += 1) {
+        const x = originX + col * CELL_W;
+        add(world, "box", "trim", x - 1.35, height / 2, z, CELL_W * 0.32, height, 0.1);
+        add(world, "box", "trim", x + 1.35, height / 2, z, CELL_W * 0.32, height, 0.1);
+        const glass = add(world, "box", "glass", x - 1.35, height * 0.72, z, CELL_W * 0.28, height * 0.4, 0.04, false);
+        glass.castShadow = false;
+        const glassB = add(world, "box", "glass", x + 1.35, height * 0.72, z, CELL_W * 0.28, height * 0.4, 0.04, false);
+        glassB.castShadow = false;
+      }
+    }
   }
 
   function frameOf(shape) {
@@ -470,29 +555,29 @@ export function createScene(canvas, labelRoot) {
 
   function makeToken(parent, name, look, link, slot) {
     const color = look?.color || "#9aa0a6";
-    const frame = frameOf(look?.shape);
+    const frame = "circle";
     const group = new THREE.Group();
     group.position.set(slot.x, 0, slot.z);
-    const disc = add(group, "circle", "shadow", 0, 0.03, 0, 0.48, 0.48, 1, false);
+    const disc = add(group, "circle", "shadow", 0, 0.03, 0, 0.7, 0.7, 1, false);
     disc.rotation.x = -Math.PI / 2;
     const standMat = new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.08 });
     standMat.userData.unique = true;
     const stand = new THREE.Mesh(geos.cyl, standMat);
-    stand.scale.set(0.22, 0.72, 0.22);
-    stand.position.y = 0.36;
+    stand.scale.set(0.34, 0.42, 0.34);
+    stand.position.y = 0.22;
     stand.castShadow = true;
     group.add(stand);
     const face = new THREE.Mesh(geos.plane, paintToken(null, color, frame, initials(name)));
-    face.position.y = 1.22;
-    face.scale.set(0.74, 0.74, 1);
+    face.position.y = FACE_Y;
+    face.scale.set(FACE_S, FACE_S, 1);
     face.castShadow = false;
     group.add(face);
-    const ringMat = new THREE.MeshBasicMaterial({ color: STATUS_COLOR.unknown });
+    const ringMat = new THREE.MeshBasicMaterial({ color: STATUS_COLOR.unknown, side: THREE.DoubleSide });
     ringMat.userData.unique = true;
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.6, 40), ringMat);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.47, 0.58, 48), ringMat);
     ring.geometry.userData.unique = true;
-    ring.position.y = 1.22;
-    ring.scale.set(0.8, 0.8, 1);
+    ring.position.y = FACE_Y;
+    ring.scale.set(FACE_S, FACE_S, 1);
     group.add(ring);
     const safeLink = isSafeChatLink(link) ? link : "";
     for (const part of [stand, face, ring]) {
@@ -513,7 +598,7 @@ export function createScene(canvas, labelRoot) {
     label.append(nameEl, stepEl);
     label.hidden = true;
     labelRoot.append(label);
-    const token = { name, group, face, ring, ringMat, standMat, label, nameEl, stepEl, phase: name.length };
+    const token = { name, room: "", group, face, ring, ringMat, standMat, label, nameEl, stepEl, phase: name.length, working: false, step: "" };
     tokens.push(token);
       if (look?.avatar) {
       loader.load(look.avatar, (texture) => {
@@ -560,22 +645,25 @@ export function createScene(canvas, labelRoot) {
       const zone = new THREE.Group();
       zone.position.set(x, 0, z);
       const kind = roomKind(room);
+      markRoom(zone, room, kind);
       furnish(zone, kind);
       const slots = botSlots(names.length);
       for (let i = 0; i < names.length; i += 1) {
         const name = names[i];
-        makeToken(zone, name, next.looks[name], next.chat[name], slots[i]);
+        const token = makeToken(zone, name, next.looks[name], next.chat[name], slots[i]);
+        token.room = room;
       }
       world.add(zone);
       zones.push({ room, x, z });
     });
+    partitions(cols, rows, originX, originZ);
     const minX = originX - CELL_W / 2 - 1.4;
     const maxX = originX + (cols - 1) * CELL_W + CELL_W / 2 + 1.4;
     const minZ = originZ - CELL_D / 2 - 1.8;
     const maxZ = originZ + (rows - 1) * CELL_D + CELL_D / 2 + 1.5;
     shell({ minX, maxX, minZ, maxZ });
     target.set(0, 1.05, 0);
-    radius = Math.max(widthSpan(minX, maxX, minZ, maxZ) * 1.18, 22);
+    radius = Math.max(widthSpan(minX, maxX, minZ, maxZ) * 0.9, 26);
     displayRadius = radius;
     displayTarget.copy(target);
     sun.shadow.camera.left = minX - 4;
@@ -602,16 +690,17 @@ export function createScene(canvas, labelRoot) {
           obj.material.opacity = fade;
         }
       });
-      const show = hover === token.name || status === "working";
-      token.label.hidden = !show;
+      token.working = status === "working";
+      token.step = entry?.step || "";
       token.nameEl.textContent = token.name;
-      token.stepEl.textContent = entry?.step || "";
-      token.label.classList.toggle("is-work", status === "working");
+      token.stepEl.textContent = token.step;
+      token.label.classList.toggle("is-work", token.working);
     }
   }
 
   function sync(next, options = {}) {
     state = next;
+    if (options.selected) focusName = options.selected;
     if (options.structural || !zones.length) rebuild(next);
     if (options.focus) focus(options.focus, true);
     patch(next, Date.now());
@@ -622,7 +711,7 @@ export function createScene(canvas, labelRoot) {
     if (!zone) return;
     focusName = room;
     target.set(zone.x, 1.1, zone.z);
-    radius = 16.5;
+    radius = 22;
     if (instant) {
       displayTarget.copy(target);
       displayRadius = radius;
@@ -637,27 +726,67 @@ export function createScene(canvas, labelRoot) {
     displayRadius += (radius - displayRadius) * 0.08;
     placeCamera();
     for (const token of tokens) {
-      const bob = Math.sin(t * 2.1 + token.phase) * 0.045;
-      token.face.position.y = 1.22 + bob;
-      token.ring.position.y = 1.22 + bob;
+      const bob = Math.sin(t * 1.8 + token.phase) * 0.05;
+      token.face.position.y = FACE_Y + bob;
+      token.ring.position.y = FACE_Y + bob;
       token.face.lookAt(camera.position);
       token.ring.lookAt(camera.position);
     }
     renderer.render(scene, camera);
+    layoutLabels();
+  }
+
+  function layoutLabels() {
     world.updateMatrixWorld(true);
     const width = window.innerWidth;
     const height = window.innerHeight;
+    const pending = [];
     for (const token of tokens) {
-      if (token.label.hidden) continue;
       token.face.getWorldPosition(tmp);
-      tmp.y += 0.55;
+      tmp.y -= FACE_S * 0.5;
       tmp.project(camera);
       if (tmp.z > 1) {
-        token.label.style.visibility = "hidden";
+        token.label.hidden = true;
         continue;
       }
-      token.label.style.visibility = "visible";
-      token.label.style.transform = `translate(${(tmp.x * 0.5 + 0.5) * width}px, ${(-tmp.y * 0.5 + 0.5) * height}px) translate(-50%, -100%)`;
+      const showStep = hover === token.name || (focusName && token.room === focusName);
+      pending.push({
+        token,
+        showStep,
+        x: (tmp.x * 0.5 + 0.5) * width,
+        y: (-tmp.y * 0.5 + 0.5) * height,
+        priority: (hover === token.name ? 100 : 0) + (token.room === focusName ? 40 : 0) + (token.working ? 12 : 0),
+      });
+    }
+    for (const item of pending) {
+      const el = item.token.label;
+      el.hidden = false;
+      el.classList.toggle("show-step", item.showStep && !!item.token.step);
+      el.style.transform = `translate(${item.x}px, ${item.y}px) translate(-50%, 0)`;
+    }
+    const measured = pending.map((item) => {
+      const rect = item.token.label.getBoundingClientRect();
+      return { ...item, box: { x: rect.left, y: rect.top, w: rect.width, h: rect.height } };
+    });
+    measured.sort((a, b) => b.priority - a.priority);
+    const placed = [];
+    for (const item of measured) {
+      let box = item.box;
+      let fits = box.w > 0 && !placed.some((other) => overlaps(other, box));
+      if (!fits) {
+        const nudged = { x: box.x, y: box.y + box.h + 4, w: box.w, h: box.h };
+        if (!placed.some((other) => overlaps(other, nudged))) {
+          box = nudged;
+          fits = true;
+          item.token.label.style.transform = `translate(${item.x}px, ${item.y + box.h + 4}px) translate(-50%, 0)`;
+        }
+      }
+      if (!fits) {
+        item.token.label.hidden = true;
+        continue;
+      }
+      placed.push(box);
+      item.token.label.hidden = false;
     }
   }
 
@@ -796,6 +925,42 @@ function chartTexture(stroke) {
     g.lineTo(x, y);
   }
   g.stroke();
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function overlaps(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+function daySkyTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 512;
+  const g = canvas.getContext("2d");
+  const sky = g.createLinearGradient(0, 0, 0, 512);
+  sky.addColorStop(0, "#8ec8f2");
+  sky.addColorStop(0.55, "#d7eeff");
+  sky.addColorStop(1, "#f4efe4");
+  g.fillStyle = sky;
+  g.fillRect(0, 0, 1024, 512);
+  g.fillStyle = "rgba(255,255,255,0.85)";
+  for (let i = 0; i < 8; i += 1) {
+    const x = 40 + i * 130;
+    const y = 50 + (i % 3) * 36;
+    g.beginPath();
+    g.ellipse(x, y, 70, 22, 0, 0, Math.PI * 2);
+    g.ellipse(x + 40, y + 6, 48, 18, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+  for (let i = 0; i < 28; i += 1) {
+    const bw = 36 + (i * 19) % 50;
+    const bh = 40 + (i * 29) % 90;
+    const x = (i * 53) % 1000;
+    g.fillStyle = i % 2 === 0 ? "#d5dde6" : "#c5d0dc";
+    g.fillRect(x, 512 - bh, bw, bh);
+  }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;

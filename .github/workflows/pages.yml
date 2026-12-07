@@ -27,7 +27,8 @@ jobs:
       - name: Collect static site
         run: |
           mkdir -p _site
-          cp index.html office.css office.js fixture.js favicon.svg .nojekyll README.md _site/
+          cp index.html office.css office.js scene.js fixture.js favicon.svg .nojekyll README.md _site/
+          cp -a vendor a _site/
 
       - name: Configure Pages
         uses: actions/configure-pages@v5

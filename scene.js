@@ -166,36 +166,39 @@ export function createScene(canvas, labelRoot) {
   const clock = new THREE.Clock();
   const loader = new THREE.TextureLoader();
   const tmp = new THREE.Vector3();
+  const tmp2 = new THREE.Vector3();
   let focusName = "";
+  let signs = [];
+  const piles = new Map();
 
   function applyMode(next) {
     mode = next === "day" ? "day" : "night";
     const day = mode === "day";
-    scene.background = new THREE.Color(day ? 0x8ec4ef : 0x05070d);
-    scene.fog = new THREE.Fog(day ? 0xd7ebf8 : 0x070910, day ? 90 : 40, day ? 180 : 110);
-    renderer.toneMappingExposure = day ? 1.14 : 0.78;
-    hemi.color.set(day ? 0xcfe9ff : 0x1a2744);
-    hemi.groundColor.set(day ? 0xf0d7b0 : 0x1a140e);
-    hemi.intensity = day ? 1.05 : 0.34;
-    ambient.color.set(day ? 0xfff4e4 : 0x8ea0be);
-    ambient.intensity = day ? 0.62 : 0.2;
-    sun.color.set(day ? 0xfff7ea : 0x9eb4d8);
-    sun.intensity = day ? 2.55 : 0.22;
-    sun.position.set(day ? -22 : 4, day ? 32 : 18, day ? 10 : -12);
-    fill.intensity = day ? 0.35 : 0.28;
-    fill.color.set(day ? 0xfff6ea : 0xffc98a);
-    mats.floor.color.set(day ? 0xf2d2a4 : 0x5c4332);
-    mats.wall.color.set(day ? 0xf4efe6 : 0x12141c);
-    mats.glass.opacity = day ? 0.12 : 0.2;
-    mats.glass.color.set(day ? 0xe7f6ff : 0x102033);
+    scene.background = new THREE.Color(day ? 0x8ec4ef : 0x121a2e);
+    scene.fog = new THREE.Fog(day ? 0xd7ebf8 : 0x121a2e, day ? 100 : 80, 190);
+    renderer.toneMappingExposure = day ? 1.12 : 1.08;
+    hemi.color.set(day ? 0xcfe9ff : 0x4d6494);
+    hemi.groundColor.set(day ? 0xf0d7b0 : 0x5a4030);
+    hemi.intensity = day ? 1.05 : 0.95;
+    ambient.color.set(day ? 0xfff4e4 : 0xffd7a8);
+    ambient.intensity = day ? 0.55 : 0.52;
+    sun.color.set(day ? 0xfff7ea : 0xffe0b8);
+    sun.intensity = day ? 2.45 : 0.72;
+    sun.position.set(day ? -22 : -8, day ? 32 : 20, day ? 10 : 8);
+    fill.intensity = day ? 0.32 : 0.72;
+    fill.color.set(day ? 0xfff6ea : 0xffc078);
+    mats.floor.color.set(day ? 0xf2d2a4 : 0xa07850);
+    mats.wall.color.set(day ? 0xf4efe6 : 0x3a3848);
+    mats.glass.opacity = day ? 0.1 : 0.08;
+    mats.glass.color.set(day ? 0xe7f6ff : 0x9eb6d4);
     cityMat.map = day ? daySky : nightCity;
     cityMat.emissiveMap = cityMat.map;
-    cityMat.emissiveIntensity = day ? 0.35 : 1.55;
+    cityMat.emissiveIntensity = day ? 0.4 : 1.25;
     cityMat.needsUpdate = true;
-    mats.bulb.emissiveIntensity = day ? 0.25 : 4.5;
-    mats.pool.opacity = day ? 0.05 : 0.38;
-    mats.screen.emissiveIntensity = day ? 0.28 : 1.65;
-    mats.screenGreen.emissiveIntensity = day ? 0.22 : 1.7;
+    mats.bulb.emissiveIntensity = day ? 0.35 : 3.4;
+    mats.pool.opacity = day ? 0.06 : 0.34;
+    mats.screen.emissiveIntensity = day ? 0.35 : 1.55;
+    mats.screenGreen.emissiveIntensity = day ? 0.3 : 1.6;
   }
 
   function resize() {
@@ -267,90 +270,155 @@ export function createScene(canvas, labelRoot) {
     });
   }
 
-  function furnish(parent, kind) {
-    if (kind === "research") {
-      shelf(parent, -2.3, -2.5);
-      shelf(parent, -0.3, -2.5);
-      add(parent, "box", "wood", 1.8, 0.78, -1.1, 2.2, 0.1, 1.05);
-      monitor(parent, 1.8, 1.25, -1.45, 0.9, false);
-      plant(parent, 3.1, -2.2, 1.1);
-    } else if (kind === "trading") {
-      add(parent, "box", "rugBlue", 0, 0.025, 0.2, 6.2, 0.03, 4.6, false);
-      add(parent, "box", "metal", 0, 1.55, -2.7, 3.4, 1.5, 0.08);
-      const board = add(parent, "plane", "screenGreen", 0, 1.58, -2.64, 3.1, 1.25, 1, false);
-      board.castShadow = false;
-      add(parent, "box", "wood", 0, 0.78, -0.9, 4.4, 0.1, 1.15);
-      monitor(parent, -1.1, 1.22, -1.25, 0.85, true);
-      monitor(parent, 1.1, 1.22, -1.25, 0.85, true);
-    } else if (kind === "coffee" || kind === "kitchen") {
-      add(parent, "box", "woodDark", 0, 0.55, -1.6, 4.6, 1.05, 0.9);
-      add(parent, "box", "wood", 0, 1.1, -1.55, 4.7, 0.08, 1);
-      add(parent, "cyl", "paper", -1.4, 1.28, -1.5, 0.22, 0.22, 0.22, false);
-      add(parent, "cyl", "paper", -0.9, 1.26, -1.35, 0.18, 0.16, 0.18, false);
-      add(parent, "cyl", "pot", 0.2, 1.32, -1.55, 0.28, 0.28, 0.28, false);
-      add(parent, "sphere", "bookC", 1.3, 1.28, -1.45, 0.28, 0.16, 0.28, false);
-      if (kind === "kitchen") add(parent, "box", "metal", 1.8, 1.55, -2.3, 0.9, 1.3, 0.55);
-      plant(parent, 2.6, 0.4, 0.9);
-    } else if (kind === "lounge") {
-      add(parent, "box", "rug", 0, 0.025, 0.15, 5.4, 0.03, 3.4, false);
-      add(parent, "box", "sofa", -0.2, 0.48, -1.15, 3.1, 0.42, 0.9);
-      add(parent, "box", "sofa", -1.55, 0.7, -1.15, 0.28, 0.7, 0.9);
-      add(parent, "box", "sofa", 1.15, 0.7, -1.15, 0.28, 0.7, 0.9);
-      add(parent, "box", "cushion", -0.7, 0.74, -1.15, 0.7, 0.16, 0.7, false);
-      add(parent, "box", "cushion", 0.2, 0.74, -1.15, 0.7, 0.16, 0.7, false);
-      add(parent, "cyl", "wood", 1.6, 0.38, 0.7, 0.7, 0.1, 0.7, false);
-      plant(parent, -2.4, 1.1, 1.15);
-    } else if (kind === "mail") {
-      add(parent, "box", "wood", -0.4, 1.15, -2.2, 2.6, 2.1, 0.4);
-      for (let row = 0; row < 3; row += 1) {
-        for (let col = 0; col < 3; col += 1) {
-          add(parent, "box", "paper", -1.1 + col * 0.7, 0.6 + row * 0.55, -2.05, 0.5, 0.36, 0.08, false);
-        }
+  function mergedBoxes(items, material) {
+    const base = geos.box;
+    const pos = base.getAttribute("position");
+    const nor = base.getAttribute("normal");
+    const uv = base.getAttribute("uv");
+    const index = base.getIndex();
+    const vcount = pos.count;
+    const icount = index ? index.count : vcount;
+    const positions = new Float32Array(items.length * vcount * 3);
+    const normals = new Float32Array(items.length * vcount * 3);
+    const uvs = new Float32Array(items.length * vcount * 2);
+    const indices = new Uint32Array(items.length * icount);
+    const matrix = new THREE.Matrix4();
+    const normalMatrix = new THREE.Matrix3();
+    const vertex = new THREE.Vector3();
+    items.forEach((item, n) => {
+      matrix.compose(
+        new THREE.Vector3(item[0], item[1], item[2]),
+        new THREE.Quaternion(),
+        new THREE.Vector3(item[3], item[4], item[5]),
+      );
+      normalMatrix.getNormalMatrix(matrix);
+      for (let i = 0; i < vcount; i += 1) {
+        vertex.fromBufferAttribute(pos, i).applyMatrix4(matrix);
+        const offset = (n * vcount + i) * 3;
+        positions[offset] = vertex.x;
+        positions[offset + 1] = vertex.y;
+        positions[offset + 2] = vertex.z;
+        vertex.fromBufferAttribute(nor, i).applyMatrix3(normalMatrix).normalize();
+        normals[offset] = vertex.x;
+        normals[offset + 1] = vertex.y;
+        normals[offset + 2] = vertex.z;
+        uvs[(n * vcount + i) * 2] = uv.getX(i);
+        uvs[(n * vcount + i) * 2 + 1] = uv.getY(i);
       }
-      add(parent, "box", "woodDark", 1.8, 0.78, -0.8, 1.6, 0.1, 1);
-    } else if (kind === "workshop") {
-      add(parent, "box", "metal", -1.8, 1.15, -2.3, 1.3, 2.2, 0.7);
-      for (let i = 0; i < 5; i += 1) {
-        const lamp = add(parent, "box", i % 2 ? "screenGreen" : "bulb", -1.8, 0.5 + i * 0.32, -1.92, 0.9, 0.08, 0.04, false);
+      for (let i = 0; i < icount; i += 1) {
+        indices[n * icount + i] = (index ? index.getX(i) : i) + n * vcount;
+      }
+    });
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
+    geometry.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+    geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+    geometry.userData.unique = true;
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.castShadow = false;
+    mesh.receiveShadow = true;
+    return mesh;
+  }
+
+  function stamp(matName, x, y, z, w, h, d) {
+    let list = piles.get(matName);
+    if (!list) {
+      list = [];
+      piles.set(matName, list);
+    }
+    list.push([x, y, z, w, h, d]);
+  }
+
+  function flushPiles() {
+    for (const [name, list] of piles) {
+      if (!list.length || !mats[name]) continue;
+      world.add(mergedBoxes(list, mats[name]));
+    }
+    piles.clear();
+  }
+
+  function deskAt(ox, oz, x, z, wide = 2.6) {
+    stamp("wood", ox + x, 0.78, oz + z, wide, 0.12, 1.2);
+    const leg = 0.46;
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        stamp("woodDark", ox + x + sx * wide * leg, 0.38, oz + z + sz * 0.48, 0.09, 0.74, 0.09);
+      }
+    }
+    stamp("chair", ox + x, 0.42, oz + z + 1.05, 0.52, 0.1, 0.5);
+    stamp("chair", ox + x, 0.78, oz + z + 0.82, 0.52, 0.55, 0.08);
+    stamp("metal", ox + x, 1.28, oz + z - 0.42, Math.min(1.15, wide * 0.42), 0.62, 0.07);
+    const screen = add(world, "plane", "screen", ox + x, 1.3, oz + z - 0.36, Math.min(1, wide * 0.36), 0.48, 1, false);
+    screen.castShadow = false;
+    stamp("metal", ox + x, 0.98, oz + z - 0.42, 0.07, 0.24, 0.07);
+  }
+
+  function shelfAt(ox, oz, x, z) {
+    stamp("woodDark", ox + x, 1.2, oz + z, 1.7, 2.2, 0.36);
+    const books = ["bookA", "bookB", "bookC", "bookD", "bookE"];
+    books.forEach((mat, i) => {
+      stamp(mat, ox + x + (i - 2) * 0.28, 1.85, oz + z + 0.02, 0.2, 0.42, 0.26);
+      stamp(books[(i + 2) % 5], ox + x + (i - 2) * 0.28, 0.85, oz + z + 0.02, 0.2, 0.4, 0.26);
+    });
+  }
+
+  function furnish(ox, oz, kind) {
+    const wide = kind === "desk" || kind === "trading" || kind === "project" ? 4.4 : 2.7;
+    if (kind !== "lounge") deskAt(ox, oz, kind === "mail" ? 1.6 : 0, -1.5, wide);
+    plant(world, ox + 3.4, oz - 2.6, 1.05);
+    plant(world, ox - 3.3, oz + 1.4, 0.85);
+    if (kind === "research" || kind === "writing" || kind === "manager") {
+      shelfAt(ox, oz, -2.6, -3.4);
+      shelfAt(ox, oz, -0.6, -3.4);
+    }
+    if (kind === "workshop") {
+      stamp("metal", ox - 2.6, 1.2, oz - 3.1, 1.35, 2.3, 0.7);
+      for (let i = 0; i < 6; i += 1) {
+        const lamp = add(world, "box", i % 2 ? "screenGreen" : "bulb", ox - 2.6, 0.4 + i * 0.32, oz - 2.72, 1, 0.08, 0.05, false);
         lamp.castShadow = false;
       }
-      add(parent, "box", "woodDark", 1.1, 0.78, -0.8, 2.8, 0.12, 1.2);
-    } else if (kind === "manager") {
-      add(parent, "box", "rugWarm", 0, 0.025, 0, 5.2, 0.03, 3.8, false);
-      add(parent, "box", "woodDark", 0, 0.8, -1.4, 3.3, 0.12, 1.35);
-      monitor(parent, -0.5, 1.32, -1.85, 1.1, false);
-      add(parent, "box", "paper", 0.9, 0.9, -1.2, 0.5, 0.04, 0.7, false);
-      add(parent, "box", "chair", 0, 0.48, 0.15, 0.7, 0.12, 0.7);
-      plant(parent, 2.4, -2, 1.2);
-    } else if (kind === "clinic") {
-      add(parent, "box", "paper", -0.2, 0.45, -1, 2.4, 0.4, 1.1);
-      add(parent, "box", "cushion", -0.7, 0.7, -1.15, 0.7, 0.12, 0.45, false);
-      add(parent, "box", "metal", 1.8, 0.7, -1.6, 0.7, 1.3, 0.45);
-      plant(parent, -2.2, 0.6, 0.85);
-    } else if (kind === "writing") {
-      add(parent, "box", "wood", 0, 0.78, -1.3, 2.3, 0.1, 1.05);
-      monitor(parent, 0, 1.22, -1.65, 0.8, false);
-      add(parent, "box", "paper", 0.85, 0.88, -1.15, 0.35, 0.03, 0.5, false);
-      plant(parent, 2, -1.6, 0.8);
-    } else if (kind === "claims" || kind === "property" || kind === "project") {
-      add(parent, "box", "wood", 0, 0.78, -1.2, kind === "project" ? 4.2 : 2.8, 0.1, 1.15);
-      monitor(parent, -0.7, 1.22, -1.55, 0.85, false);
-      if (kind !== "claims") monitor(parent, 0.9, 1.22, -1.55, 0.85, false);
-      add(parent, "box", "woodDark", 2.3, 0.7, -2.1, 0.8, 1.3, 0.45);
-    } else {
-      add(parent, "box", "wood", 0, 0.78, -1.25, 4.8, 0.1, 1.2);
-      add(parent, "box", "woodDark", -2.2, 0.38, -1.7, 0.1, 0.76, 0.1);
-      add(parent, "box", "woodDark", 2.2, 0.38, -1.7, 0.1, 0.76, 0.1);
-      add(parent, "box", "woodDark", -2.2, 0.38, -0.8, 0.1, 0.76, 0.1);
-      add(parent, "box", "woodDark", 2.2, 0.38, -0.8, 0.1, 0.76, 0.1);
-      monitor(parent, -1.5, 1.25, -1.65, 0.95, false);
-      monitor(parent, 0.2, 1.25, -1.65, 0.95, false);
-      monitor(parent, 1.7, 1.25, -1.65, 0.8, true);
-      add(parent, "box", "chair", -1.5, 0.46, 0.05, 0.5, 0.1, 0.5, false);
-      add(parent, "box", "chair", 0.4, 0.46, 0.05, 0.5, 0.1, 0.5, false);
+      stamp("woodDark", ox + 1.4, 0.78, oz - 0.2, 2.4, 0.12, 1.15);
     }
-    pendant(parent, 0.2, 0.2);
-    if (kind === "desk" || kind === "project") pendant(parent, -2.2, 0.4);
+    if (kind === "mail") {
+      stamp("wood", ox - 2.2, 1.15, oz - 3.2, 2.4, 2.15, 0.42);
+      for (let row = 0; row < 3; row += 1) {
+        for (let col = 0; col < 3; col += 1) {
+          stamp("paper", ox - 2.9 + col * 0.7, 0.55 + row * 0.58, oz - 2.95, 0.5, 0.38, 0.08);
+        }
+      }
+    }
+    if (kind === "coffee" || kind === "kitchen") {
+      stamp("woodDark", ox, 0.55, oz - 3.3, 5.2, 1.05, 0.95);
+      stamp("wood", ox, 1.1, oz - 3.25, 5.3, 0.08, 1.05);
+      stamp("paper", ox - 1.5, 1.28, oz - 3.2, 0.28, 0.22, 0.28);
+      stamp("pot", ox - 0.7, 1.28, oz - 3.15, 0.26, 0.24, 0.26);
+      if (kind === "kitchen") stamp("metal", ox + 1.8, 1.55, oz - 3.5, 0.95, 1.35, 0.55);
+    }
+    if (kind === "lounge") {
+      stamp("sofa", ox - 0.2, 0.48, oz - 1.3, 3.4, 0.46, 1.05);
+      stamp("sofa", ox - 1.75, 0.75, oz - 1.3, 0.28, 0.8, 1.05);
+      stamp("sofa", ox + 1.35, 0.75, oz - 1.3, 0.28, 0.8, 1.05);
+      stamp("cushion", ox - 0.6, 0.78, oz - 1.3, 0.8, 0.16, 0.75);
+      stamp("cushion", ox + 0.4, 0.78, oz - 1.3, 0.8, 0.16, 0.75);
+      stamp("wood", ox + 1.8, 0.38, oz + 0.8, 0.9, 0.1, 0.9);
+      deskAt(ox, oz, -2.2, 1.6, 2.2);
+    }
+    if (kind === "clinic") {
+      stamp("paper", ox - 0.4, 0.48, oz - 2.6, 2.5, 0.42, 1.15);
+      stamp("cushion", ox - 0.9, 0.74, oz - 2.8, 0.75, 0.14, 0.5);
+      stamp("metal", ox + 1.8, 0.75, oz - 3.2, 0.75, 1.4, 0.48);
+    }
+    if (kind === "trading") {
+      stamp("metal", ox, 1.65, oz - 3.5, 3.6, 1.55, 0.08);
+      const board = add(world, "plane", "screenGreen", ox, 1.68, oz - 3.44, 3.2, 1.25, 1, false);
+      board.castShadow = false;
+      deskAt(ox, oz, 1.6, -1.2, 2.2);
+    }
+    if (kind === "manager" || kind === "property" || kind === "claims" || kind === "project") {
+      shelfAt(ox, oz, 2.8, -3.2);
+    }
+    pendant(world, ox, oz + 0.4);
   }
 
   function shell(bounds) {
@@ -399,8 +467,8 @@ export function createScene(canvas, labelRoot) {
   }
 
   function botSlots(count) {
-    const cols = Math.min(count, 5);
-    const spacing = Math.min(2.9, (CELL_W - 1.8) / Math.max(1, cols));
+    const cols = count > 3 ? Math.min(3, Math.ceil(count / 2)) : Math.max(1, count);
+    const spacing = 3.25;
     const slots = [];
     for (let i = 0; i < count; i += 1) {
       const col = i % cols;
@@ -408,7 +476,8 @@ export function createScene(canvas, labelRoot) {
       const rowCount = Math.min(cols, count - row * cols);
       slots.push({
         x: (col - (rowCount - 1) / 2) * spacing,
-        z: 0.7 + row * 3.05,
+        z: 0.9 + row * 3.25,
+        index: i,
       });
     }
     return slots;
@@ -426,27 +495,29 @@ export function createScene(canvas, labelRoot) {
     rug.receiveShadow = true;
     zone.add(rug);
     const plaque = document.createElement("canvas");
-    plaque.width = 512;
-    plaque.height = 128;
+    plaque.width = 1024;
+    plaque.height = 256;
     const context = plaque.getContext("2d");
-    context.clearRect(0, 0, 512, 128);
-    context.fillStyle = "rgba(10, 12, 18, 0.78)";
-    context.fillRect(24, 28, 464, 72);
-    context.fillStyle = "#f6f2ea";
-    context.font = "600 40px ui-sans-serif, system-ui, sans-serif";
+    context.clearRect(0, 0, 1024, 256);
+    context.fillStyle = "#141820";
+    context.fillRect(0, 24, 1024, 208);
+    context.fillStyle = `#${(RUG_COLOR[kind] || 0xf0c36a).toString(16).padStart(6, "0")}`;
+    context.fillRect(0, 24, 28, 208);
+    context.fillStyle = "#fffaf3";
+    context.font = "700 108px ui-sans-serif, system-ui, sans-serif";
     context.textAlign = "center";
     context.textBaseline = "middle";
-    context.fillText(Array.from(String(room)).slice(0, 28).join(""), 256, 66);
+    context.fillText(Array.from(String(room)).slice(0, 22).join(""), 530, 128);
     const texture = new THREE.CanvasTexture(plaque);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.userData.unique = true;
-    const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false });
+    const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false });
     material.userData.unique = true;
-    const label = new THREE.Mesh(geos.plane, material);
-    label.rotation.x = -Math.PI / 2;
-    label.position.set(0, 0.07, -CELL_D * 0.36);
-    label.scale.set(3.6, 0.9, 1);
+    const label = new THREE.Sprite(material);
+    label.position.set(0, 3.15, -CELL_D * 0.46);
+    label.scale.set(6.2, 1.55, 1);
     zone.add(label);
+    signs.push(label);
   }
 
   function partitions(cols, rows, originX, originZ) {
@@ -627,6 +698,8 @@ export function createScene(canvas, labelRoot) {
     tokens = [];
     pickables = [];
     zones = [];
+    signs = [];
+    piles.clear();
   }
 
   function rebuild(next) {
@@ -646,16 +719,18 @@ export function createScene(canvas, labelRoot) {
       zone.position.set(x, 0, z);
       const kind = roomKind(room);
       markRoom(zone, room, kind);
-      furnish(zone, kind);
+      furnish(x, z, kind);
       const slots = botSlots(names.length);
       for (let i = 0; i < names.length; i += 1) {
         const name = names[i];
         const token = makeToken(zone, name, next.looks[name], next.chat[name], slots[i]);
         token.room = room;
+        token.slot = i;
       }
       world.add(zone);
       zones.push({ room, x, z });
     });
+    flushPiles();
     partitions(cols, rows, originX, originZ);
     const minX = originX - CELL_W / 2 - 1.4;
     const maxX = originX + (cols - 1) * CELL_W + CELL_W / 2 + 1.4;
@@ -740,53 +815,74 @@ export function createScene(canvas, labelRoot) {
     world.updateMatrixWorld(true);
     const width = window.innerWidth;
     const height = window.innerHeight;
+    const vFov = (camera.fov * Math.PI) / 180;
+    const portraits = [];
     const pending = [];
     for (const token of tokens) {
       token.face.getWorldPosition(tmp);
-      tmp.y -= FACE_S * 0.5;
-      tmp.project(camera);
-      if (tmp.z > 1) {
+      const dist = Math.max(0.4, camera.position.distanceTo(tmp));
+      const px = (FACE_S * height) / (2 * Math.tan(vFov / 2) * dist);
+      tmp2.copy(tmp).project(camera);
+      if (tmp2.z > 1) {
         token.label.hidden = true;
         continue;
       }
-      const showStep = hover === token.name || (focusName && token.room === focusName);
+      const cx = (tmp2.x * 0.5 + 0.5) * width;
+      const cy = (-tmp2.y * 0.5 + 0.5) * height;
+      const radius = px * 0.52;
+      portraits.push({ name: token.name, x: cx - radius, y: cy - radius, w: radius * 2, h: radius * 2 });
+      const fan = ((token.slot || 0) % 3 - 1) * 34;
+      const showStep = hover === token.name;
       pending.push({
         token,
         showStep,
-        x: (tmp.x * 0.5 + 0.5) * width,
-        y: (-tmp.y * 0.5 + 0.5) * height,
-        priority: (hover === token.name ? 100 : 0) + (token.room === focusName ? 40 : 0) + (token.working ? 12 : 0),
+        x: cx + fan,
+        y: cy + radius + 8,
+        stepY: cy - radius - 52,
+        priority: showStep ? 100 : 8 + (token.slot || 0),
       });
     }
+    const hitsFace = (box, self) => portraits.some((face) => face.name !== self && overlaps(face, box));
     for (const item of pending) {
       const el = item.token.label;
       el.hidden = false;
-      el.classList.toggle("show-step", item.showStep && !!item.token.step);
+      el.classList.toggle("show-step", false);
       el.style.transform = `translate(${item.x}px, ${item.y}px) translate(-50%, 0)`;
     }
     const measured = pending.map((item) => {
       const rect = item.token.label.getBoundingClientRect();
-      return { ...item, box: { x: rect.left, y: rect.top, w: rect.width, h: rect.height } };
+      return { ...item, box: { x: rect.left, y: rect.top, w: Math.max(rect.width, 8), h: Math.max(rect.height, 8) } };
     });
     measured.sort((a, b) => b.priority - a.priority);
     const placed = [];
     for (const item of measured) {
-      let box = item.box;
-      let fits = box.w > 0 && !placed.some((other) => overlaps(other, box));
-      if (!fits) {
-        const nudged = { x: box.x, y: box.y + box.h + 4, w: box.w, h: box.h };
-        if (!placed.some((other) => overlaps(other, nudged))) {
-          box = nudged;
-          fits = true;
-          item.token.label.style.transform = `translate(${item.x}px, ${item.y + box.h + 4}px) translate(-50%, 0)`;
-        }
+      const shifts = [0, 22, -26, 44];
+      let chosen = null;
+      for (const shift of shifts) {
+        const box = { x: item.box.x, y: item.box.y + shift, w: item.box.w, h: item.box.h };
+        if (placed.some((other) => overlaps(other, box)) || hitsFace(box, item.token.name)) continue;
+        chosen = { box, shift };
+        break;
       }
-      if (!fits) {
+      if (!chosen) {
         item.token.label.hidden = true;
         continue;
       }
-      placed.push(box);
+      placed.push(chosen.box);
       item.token.label.hidden = false;
+      item.token.label.style.transform = `translate(${item.x}px, ${item.y + chosen.shift}px) translate(-50%, 0)`;
+      if (item.showStep && item.token.step) {
+        item.token.label.classList.toggle("show-step", true);
+        const grown = item.token.label.getBoundingClientRect();
+        const stepBox = { x: item.x - 84, y: item.stepY, w: 168, h: Math.max(36, grown.height) };
+        const coversFace = portraits.some((face) => overlaps(face, stepBox));
+        if (coversFace || placed.some((other) => overlaps(other, stepBox))) {
+          item.token.label.classList.toggle("show-step", false);
+        } else {
+          item.token.label.style.transform = `translate(${item.x}px, ${item.stepY}px) translate(-50%, 0)`;
+          placed.push(stepBox);
+        }
+      }
     }
   }
 

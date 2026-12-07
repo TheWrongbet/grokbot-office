@@ -4,66 +4,54 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#e7e1d6" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#141210" media="(prefers-color-scheme: dark)">
-  <meta name="description" content="A live office for a fleet of assistants. The ntfy topic stays in the URL fragment.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#07090f">
+  <meta name="description" content="A live isometric office for a fleet of assistants. The ntfy topic stays in the URL fragment.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://ntfy.sh; font-src 'none'; object-src 'none'; media-src 'none'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Live office</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="office.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
-        <rect width="32" height="32" rx="8" fill="currentColor"/>
-        <circle cx="16" cy="13" r="6" fill="#f0c36a"/>
-        <rect x="14.5" y="19" width="3" height="6" rx="1" fill="#c6a37a"/>
-        <rect x="9" y="25" width="14" height="2.4" rx="1" fill="#f6f1e8"/>
-      </svg>
-      <div>
-        <h1>Live office</h1>
-        <p class="tag">A quiet floor for a busy fleet</p>
+  <div id="stage" hidden>
+    <canvas id="view"></canvas>
+    <div id="labels"></div>
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo" aria-hidden="true"></span>
+        <div>
+          <h1>Grok Bot Office</h1>
+          <p class="live"><span id="live-dot" class="dot" data-state="idle"></span><span id="conn-text">Live</span></p>
+        </div>
       </div>
+      <time id="clock"></time>
+      <div class="modes" role="group" aria-label="View">
+        <button type="button" id="mode-day" aria-pressed="false">Day</button>
+        <button type="button" id="mode-night" aria-pressed="true">Night</button>
+        <button type="button" id="mode-tour" aria-pressed="false">Tour</button>
+      </div>
+      <ul class="counts">
+        <li><i class="c-work"></i><span id="count-work">0</span> working</li>
+        <li><i class="c-wait"></i><span id="count-wait">0</span> waiting</li>
+        <li><i class="c-err"></i><span id="count-error">0</span> errors</li>
+        <li><i class="c-rest"></i><span id="count-rest">0</span> resting</li>
+      </ul>
+    </header>
+    <section id="rooms" class="panel rooms" aria-label="Rooms"></section>
+    <section id="active" class="panel active" aria-label="Selected room"></section>
+    <section id="activity" class="panel activity" aria-label="Activity"></section>
+    <section id="limit" class="panel limit" aria-label="Weekly limit"></section>
+    <p class="hint">drag to orbit · scroll to zoom</p>
+  </div>
+
+  <section id="gate" class="gate" hidden>
+    <div class="gate-card">
+      <h2 id="gate-title">Add your topic after #</h2>
+      <p id="gate-body">The topic stays in the link fragment. This page reads it only to reach ntfy.sh, and it never stores the name.</p>
+      <p class="example"><code><span>https://thewrongbet.github.io/grokbot-office/</span><span>#your-topic</span></code></p>
+      <p class="demo-row"><a href="?demo=1">Preview an invented office</a></p>
     </div>
-    <div class="top-meta">
-      <p id="conn" class="pill" data-state="idle"><span class="dot" aria-hidden="true"></span><span id="conn-text">Add your topic after #</span></p>
-      <div id="usage" class="usage" hidden>
-        <span class="usage-label">Usage</span>
-        <span class="usage-track" aria-hidden="true"><span id="usage-fill" class="usage-fill"></span></span>
-        <span id="usage-pct" class="usage-pct"></span>
-        <span id="usage-reset" class="usage-reset"></span>
-      </div>
-    </div>
-  </header>
-
-  <main id="main">
-    <section id="gate" class="gate" hidden>
-      <div class="gate-card">
-        <svg class="gate-art" viewBox="0 0 220 90" aria-hidden="true">
-          <rect width="220" height="90" rx="16" class="scene-wall"/>
-          <rect y="58" width="220" height="32" class="scene-floor"/>
-          <rect x="18" y="16" width="46" height="30" rx="3" class="scene-glass"/>
-          <path d="M41 16 V46 M18 31 H64" class="scene-mullion"/>
-          <rect x="78" y="62" width="90" height="12" rx="2" class="scene-wood"/>
-          <rect x="108" y="40" width="30" height="18" rx="2" class="scene-metal"/>
-          <circle cx="184" cy="66" r="8" class="scene-lamp"/>
-          <rect x="180" y="72" width="8" height="8" class="scene-pot"/>
-        </svg>
-        <h2 id="gate-title">Add your topic after #</h2>
-        <p id="gate-body">The topic stays in the link fragment. This page reads it only to reach ntfy.sh, and it never stores the name.</p>
-        <p class="example"><code><span>https://thewrongbet.github.io/grokbot-office/</span><span>#your-topic</span></code></p>
-        <p class="demo-row"><a href="?demo=1">Preview an invented office</a></p>
-      </div>
-    </section>
-    <div id="floor" class="floor" hidden></div>
-  </main>
-
-  <footer class="colophon">
-    <p>The topic lives only in the address bar. Feed text is shown as text, and a bot opens a chat only when the link is a grokbot:// agent id.</p>
-  </footer>
-
+  </section>
   <noscript>
     <p class="noscript">JavaScript has to run to draw the office. The script is on this site, and the only host it connects to is ntfy.sh.</p>
   </noscript>

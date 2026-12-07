@@ -22,17 +22,17 @@ const ROSTER = [
 ];
 
 const LOOKS = {
-  Pip: { shape: "sphere", color: "#e07a5f", accessory: "glasses" },
+  Pip: { shape: "sphere", color: "#e07a5f", accessory: "glasses", avatar: "a/120d93aebe67.png" },
   Nimbus: { shape: "cloud", color: "#8ecae6", accessory: "none" },
-  Cinder: { shape: "drop", color: "#e85d04", accessory: "torch" },
+  Cinder: { shape: "drop", color: "#e85d04", accessory: "torch", avatar: "a/ce4b27c95b33.png" },
   Moss: { shape: "clover", color: "#588157", accessory: "stem" },
   Quill: { shape: "rounded_square", color: "#6d597a", accessory: "none" },
   Bramble: { shape: "star4", color: "#bc6c25", accessory: "bow" },
-  Lumen: { shape: "flower", color: "#f4a261", accessory: "antenna" },
+  Lumen: { shape: "flower", color: "#f4a261", accessory: "antenna", avatar: "a/03775c286fff.png" },
   Sable: { shape: "bubble", color: "#457b9d", accessory: "glasses" },
   Juniper: { shape: "pill", color: "#2a9d8f", accessory: "none" },
   Cricket: { shape: "triangle", color: "#9b2226", accessory: "wings" },
-  Harbor: { shape: "hexagon", color: "#1d3557", accessory: "hammer" },
+  Harbor: { shape: "hexagon", color: "#1d3557", accessory: "hammer", avatar: "a/ad2f041f4f15.png" },
   Tilda: { shape: "sphere", color: "#f2cc8f", accessory: "none" },
   Wisp: { shape: "cloud", color: "#c9ada7", accessory: "antenna" },
   Marlowe: { shape: "rounded_square", color: "#81b29a", accessory: "none" },

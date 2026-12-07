@@ -50,35 +50,25 @@ const DEFAULT_COLOR = "#9aa0a6";
 const OPEN_FLOOR = "open floor";
 const MAX_BOTS = 80;
 
+const AVATAR_RE = /^a\/[0-9a-f]{12}\.png$/;
+
 const ROOM_ORDER = [
-  "desk area",
   "research corner",
-  "coffee bar",
-  "kitchen",
-  "workshop",
   "trading floor",
-  "lounge",
-  "mail room",
+  "writing desk",
   "manager's office",
+  "mail room",
+  "desk area",
+  "project office",
+  "kitchen",
+  "coffee bar",
+  "workshop",
+  "claims desk",
+  "property office",
   "clinic",
+  "lounge",
   "open floor",
 ];
-
-const FACE_Y = {
-  sphere: 50,
-  rounded_square: 52,
-  cloud: 54,
-  star4: 50,
-  clover: 48,
-  bubble: 46,
-  flower: 52,
-  drop: 58,
-  pill: 50,
-  triangle: 62,
-  hexagon: 52,
-};
-
-const SVG_NS = "http://www.w3.org/2000/svg";
 
 export function createState() {
   return {
@@ -118,6 +108,10 @@ export function sanitizeColor(value) {
   if (hex.length === 3) hex = hex.split("").map((ch) => ch + ch).join("");
   if (hex.length === 8) hex = hex.slice(0, 6);
   return `#${hex.toLowerCase()}`;
+}
+
+export function sanitizeAvatar(value) {
+  return typeof value === "string" && AVATAR_RE.test(value) ? value : "";
 }
 
 export function sanitizeAccessory(value) {
@@ -177,6 +171,7 @@ function normalizeLooks(looks) {
       shape: SHAPES.has(look.shape) ? look.shape : "sphere",
       color: sanitizeColor(look.color),
       accessory: sanitizeAccessory(look.accessory),
+      avatar: sanitizeAvatar(look.avatar),
     };
   }
   return out;
@@ -347,15 +342,38 @@ export function formatPct(value) {
 
 export function roomKind(room) {
   const text = String(room || "").toLowerCase();
-  if (text.includes("coffee") || text.includes("kitchen")) return "coffee";
-  if (text.includes("research") || text.includes("library") || text.includes("writing")) return "research";
+  if (text.includes("coffee")) return "coffee";
+  if (text.includes("kitchen")) return "kitchen";
+  if (text.includes("research") || text.includes("library")) return "research";
+  if (text.includes("writing")) return "writing";
   if (text.includes("mail")) return "mail";
   if (text.includes("trad") || text.includes("market")) return "trading";
   if (text.includes("lounge") || text.includes("sofa")) return "lounge";
   if (text.includes("workshop") || text.includes("lab")) return "workshop";
   if (text.includes("clinic") || text.includes("infirmary")) return "clinic";
   if (text.includes("manager")) return "manager";
+  if (text.includes("project")) return "project";
+  if (text.includes("claim")) return "claims";
+  if (text.includes("property")) return "property";
   return "desk";
+}
+
+export function formatCountdown(iso, now = new Date()) {
+  const target = Date.parse(iso || "");
+  if (!Number.isFinite(target)) return "";
+  let ms = target - now.getTime();
+  if (ms <= 0) return "Resets now";
+  const minutes = Math.floor(ms / 60000);
+  const days = Math.floor(minutes / (60 * 24));
+  const hours = Math.floor((minutes - days * 24 * 60) / 60);
+  const mins = minutes % 60;
+  if (days > 0) return `Resets in ${days}d ${hours}h`;
+  if (hours > 0) return `Resets in ${hours}h ${mins}m`;
+  return `Resets in ${mins}m`;
+}
+
+export function formatClock(date) {
+  return date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 }
 
 export function groupRoster(state) {
@@ -385,427 +403,44 @@ export function shadeHex(hex, amount) {
   return `#${[r, g, b].map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
 }
 
-function svgEl(name, attrs) {
-  const node = document.createElementNS(SVG_NS, name);
-  for (const [key, value] of Object.entries(attrs || {})) {
-    if (value === undefined || value === null) continue;
-    node.setAttribute(key, String(value));
-  }
-  return node;
-}
-
-function paint(parent, items) {
-  for (const [tag, attrs] of items) parent.append(svgEl(tag, attrs));
-}
-
-const SHELL = [
-  ["rect", { width: 360, height: 110, class: "scene-wall" }],
-  ["rect", { y: 64, width: 360, height: 46, class: "scene-floor" }],
-  ["rect", { y: 62, width: 360, height: 4, class: "scene-trim" }],
-];
-
-function windowAt(x) {
-  return [
-    ["rect", { x, y: 14, width: 52, height: 34, rx: 3, class: "scene-glass" }],
-    ["path", { d: `M${x + 26} 14 V48 M${x} 31 H${x + 52}`, class: "scene-mullion" }],
-  ];
-}
-
-function plantAt(x) {
-  return [
-    ["ellipse", { cx: x + 8, cy: 70, rx: 7, ry: 5, class: "scene-leaf sway" }],
-    ["ellipse", { cx: x + 18, cy: 66, rx: 8, ry: 6, class: "scene-leaf-deep" }],
-    ["ellipse", { cx: x + 12, cy: 74, rx: 11, ry: 6, class: "scene-leaf" }],
-    ["rect", { x: x + 6, y: 78, width: 14, height: 12, rx: 2, class: "scene-pot" }],
-  ];
-}
-
-const SCENES = {
-  desk: [
-    ...windowAt(18),
-    ...plantAt(312),
-    ["rect", { x: 86, y: 78, width: 170, height: 14, rx: 3, class: "scene-wood" }],
-    ["rect", { x: 108, y: 80, width: 40, height: 10, class: "scene-wood-deep" }],
-    ["rect", { x: 148, y: 40, width: 46, height: 28, rx: 3, class: "scene-metal" }],
-    ["rect", { x: 152, y: 44, width: 38, height: 18, rx: 2, class: "scene-glass" }],
-    ["rect", { x: 168, y: 68, width: 6, height: 12, class: "scene-metal" }],
-    ["circle", { cx: 236, cy: 76, r: 7, class: "scene-lamp lamp-glow" }],
-    ["rect", { x: 230, y: 82, width: 12, height: 8, rx: 2, class: "scene-pot" }],
-  ],
-  research: [
-    ...windowAt(250),
-    ["rect", { x: 24, y: 28, width: 92, height: 64, rx: 2, class: "scene-wood-deep" }],
-    ["rect", { x: 30, y: 36, width: 10, height: 22, class: "book-a" }],
-    ["rect", { x: 42, y: 34, width: 8, height: 24, class: "book-b" }],
-    ["rect", { x: 52, y: 38, width: 12, height: 20, class: "book-c" }],
-    ["rect", { x: 66, y: 33, width: 9, height: 25, class: "book-d" }],
-    ["rect", { x: 78, y: 37, width: 11, height: 21, class: "book-e" }],
-    ["rect", { x: 32, y: 66, width: 14, height: 18, class: "book-b" }],
-    ["rect", { x: 48, y: 68, width: 16, height: 16, class: "book-a" }],
-    ["rect", { x: 66, y: 64, width: 12, height: 20, class: "book-c" }],
-    ["rect", { x: 140, y: 72, width: 70, height: 16, rx: 2, class: "scene-wood" }],
-    ["circle", { cx: 168, cy: 64, r: 10, class: "scene-lamp lamp-glow" }],
-    ["rect", { x: 164, y: 74, width: 8, height: 14, class: "scene-wood-deep" }],
-    ...plantAt(206),
-  ],
-  coffee: [
-    ["rect", { x: 20, y: 70, width: 250, height: 18, rx: 3, class: "scene-wood" }],
-    ["rect", { x: 20, y: 64, width: 250, height: 8, class: "scene-wood-deep" }],
-    ["circle", { cx: 58, cy: 60, r: 10, class: "scene-paper" }],
-    ["circle", { cx: 86, cy: 62, r: 8, class: "scene-paper" }],
-    ["rect", { x: 112, y: 50, width: 18, height: 22, rx: 4, class: "scene-pot" }],
-    ["circle", { cx: 160, cy: 58, r: 9, class: "scene-lamp" }],
-    ["circle", { cx: 184, cy: 60, r: 7, class: "scene-wait" }],
-    ["rect", { x: 210, y: 54, width: 28, height: 16, rx: 8, class: "scene-paper" }],
-    ["rect", { x: 292, y: 24, width: 46, height: 58, rx: 4, class: "scene-metal" }],
-    ["rect", { x: 298, y: 30, width: 34, height: 16, rx: 2, class: "scene-glass" }],
-    ["circle", { cx: 308, cy: 62, r: 4, class: "scene-lamp lamp-glow" }],
-  ],
-  lounge: [
-    ["ellipse", { cx: 130, cy: 98, rx: 78, ry: 8, class: "scene-wood" }],
-    ["rect", { x: 34, y: 72, width: 168, height: 20, rx: 10, class: "scene-done" }],
-    ["rect", { x: 46, y: 62, width: 40, height: 16, rx: 6, class: "scene-glass" }],
-    ["rect", { x: 94, y: 62, width: 40, height: 16, rx: 6, class: "scene-glass" }],
-    ["rect", { x: 142, y: 62, width: 40, height: 16, rx: 6, class: "scene-glass" }],
-    ["rect", { x: 26, y: 66, width: 16, height: 28, rx: 6, class: "scene-done" }],
-    ["rect", { x: 194, y: 66, width: 16, height: 28, rx: 6, class: "scene-done" }],
-    ["circle", { cx: 248, cy: 86, r: 14, class: "scene-wood" }],
-    ["circle", { cx: 248, cy: 70, r: 5, class: "scene-lamp lamp-glow" }],
-    ...windowAt(286),
-    ...plantAt(318),
-  ],
-  mail: [
-    ["rect", { x: 28, y: 22, width: 150, height: 70, rx: 3, class: "scene-wood" }],
-    ["rect", { x: 36, y: 30, width: 40, height: 24, class: "scene-paper" }],
-    ["rect", { x: 82, y: 30, width: 40, height: 24, class: "scene-paper" }],
-    ["rect", { x: 128, y: 30, width: 40, height: 24, class: "scene-paper" }],
-    ["rect", { x: 36, y: 60, width: 40, height: 24, class: "scene-paper" }],
-    ["rect", { x: 82, y: 60, width: 40, height: 24, class: "scene-paper" }],
-    ["rect", { x: 128, y: 60, width: 40, height: 24, class: "scene-paper" }],
-    ["rect", { x: 200, y: 58, width: 46, height: 28, rx: 2, class: "scene-paper" }],
-    ["path", { d: "M200 58 L223 74 L246 58", class: "scene-mullion" }],
-    ["rect", { x: 260, y: 48, width: 36, height: 36, rx: 2, class: "scene-paper" }],
-    ["path", { d: "M260 48 L278 64 L296 48", class: "scene-mullion" }],
-    ...plantAt(312),
-  ],
-  trading: [
-    ["rect", { x: 24, y: 24, width: 200, height: 68, rx: 4, class: "scene-wood-deep" }],
-    ["rect", { x: 40, y: 58, width: 16, height: 24, class: "scene-good" }],
-    ["rect", { x: 64, y: 44, width: 16, height: 38, class: "scene-done" }],
-    ["rect", { x: 88, y: 50, width: 16, height: 32, class: "scene-wait" }],
-    ["rect", { x: 112, y: 36, width: 16, height: 46, class: "scene-good" }],
-    ["rect", { x: 136, y: 48, width: 16, height: 34, class: "scene-bad" }],
-    ["rect", { x: 160, y: 40, width: 16, height: 42, class: "scene-done" }],
-    ["rect", { x: 240, y: 70, width: 90, height: 18, rx: 3, class: "scene-wood" }],
-    ["rect", { x: 258, y: 46, width: 54, height: 24, rx: 2, class: "scene-metal" }],
-    ["rect", { x: 262, y: 50, width: 46, height: 14, class: "scene-glass" }],
-  ],
-  manager: [
-    ...windowAt(24),
-    ["rect", { x: 100, y: 74, width: 160, height: 16, rx: 3, class: "scene-wood-deep" }],
-    ["rect", { x: 118, y: 48, width: 70, height: 26, rx: 2, class: "scene-paper" }],
-    ["rect", { x: 200, y: 56, width: 28, height: 18, rx: 2, class: "scene-lamp" }],
-    ["circle", { cx: 250, cy: 66, r: 14, class: "scene-wood" }],
-    ["rect", { x: 242, y: 78, width: 16, height: 12, class: "scene-metal" }],
-    ["circle", { cx: 154, cy: 40, r: 8, class: "scene-lamp lamp-glow" }],
-    ...plantAt(300),
-  ],
-  workshop: [
-    ["rect", { x: 16, y: 30, width: 70, height: 52, rx: 2, class: "scene-wood" }],
-    ["circle", { cx: 32, cy: 44, r: 3, class: "scene-metal" }],
-    ["circle", { cx: 48, cy: 44, r: 3, class: "scene-metal" }],
-    ["circle", { cx: 64, cy: 44, r: 3, class: "scene-metal" }],
-    ["circle", { cx: 32, cy: 60, r: 3, class: "scene-metal" }],
-    ["circle", { cx: 48, cy: 60, r: 3, class: "scene-metal" }],
-    ["rect", { x: 110, y: 72, width: 150, height: 16, rx: 2, class: "scene-wood-deep" }],
-    ["rect", { x: 150, y: 58, width: 34, height: 8, rx: 1, class: "ink" }],
-    ["rect", { x: 162, y: 64, width: 6, height: 14, class: "ink" }],
-    ["circle", { cx: 210, cy: 46, r: 12, class: "scene-lamp lamp-glow" }],
-    ["rect", { x: 206, y: 18, width: 8, height: 28, class: "scene-metal" }],
-    ...plantAt(300),
-  ],
-  clinic: [
-    ...windowAt(250),
-    ["rect", { x: 36, y: 70, width: 120, height: 18, rx: 8, class: "scene-paper" }],
-    ["rect", { x: 36, y: 62, width: 40, height: 12, rx: 4, class: "scene-done" }],
-    ["rect", { x: 180, y: 36, width: 8, height: 28, rx: 2, class: "scene-bad" }],
-    ["rect", { x: 170, y: 46, width: 28, height: 8, rx: 2, class: "scene-bad" }],
-    ...plantAt(300),
-  ],
+const STATUS_WORD = {
+  working: "Working",
+  idle: "Idle",
+  waiting_user: "Waiting",
+  error: "Error",
+  done: "Done",
 };
 
-function addEye(group, cx, y) {
-  const pos = svgEl("g", { transform: `translate(${cx} ${y})` });
-  const blink = svgEl("g", { class: "eye" });
-  blink.append(svgEl("ellipse", { cx: 0, cy: 0, rx: 5, ry: 5.6, class: "eye-white" }));
-  blink.append(svgEl("circle", { cx: 1.1, cy: 0.6, r: 2.1, class: "pupil" }));
-  pos.append(blink);
-  group.append(pos);
-}
-
-function addFace(group, y) {
-  addEye(group, 40, y);
-  addEye(group, 60, y);
-  group.append(svgEl("path", { d: `M43 ${y + 11} Q50 ${y + 17} 57 ${y + 11}`, class: "smile" }));
-}
-
-function addHighlight(group, cx, cy) {
-  group.append(svgEl("ellipse", { cx, cy, rx: 9, ry: 5.5, class: "gloss" }));
-}
-
-function drawShape(group, shape, color) {
-  const edge = shadeHex(color, -42);
-  const common = { fill: color, stroke: edge, "stroke-width": 2, "stroke-linejoin": "round" };
-  if (shape === "sphere" || shape === "bubble") {
-    group.append(svgEl("circle", { cx: 50, cy: shape === "bubble" ? 46 : 50, r: 28, ...common }));
-    addHighlight(group, 40, shape === "bubble" ? 36 : 40);
-    if (shape === "bubble") {
-      group.append(svgEl("circle", { cx: 74, cy: 70, r: 8, ...common }));
-      group.append(svgEl("circle", { cx: 84, cy: 82, r: 4, ...common }));
-    }
-    return;
-  }
-  if (shape === "rounded_square") {
-    group.append(svgEl("rect", { x: 22, y: 24, width: 56, height: 56, rx: 16, ...common }));
-    addHighlight(group, 38, 36);
-    return;
-  }
-  if (shape === "pill") {
-    group.append(svgEl("rect", { x: 18, y: 30, width: 64, height: 42, rx: 21, ...common }));
-    addHighlight(group, 36, 42);
-    return;
-  }
-  if (shape === "triangle") {
-    group.append(svgEl("polygon", { points: "50,16 88,82 12,82", ...common }));
-    return;
-  }
-  if (shape === "hexagon") {
-    const points = [];
-    for (let i = 0; i < 6; i += 1) {
-      const angle = (Math.PI / 180) * (60 * i - 30);
-      points.push(`${(50 + 30 * Math.cos(angle)).toFixed(1)},${(52 + 30 * Math.sin(angle)).toFixed(1)}`);
-    }
-    group.append(svgEl("polygon", { points: points.join(" "), ...common }));
-    addHighlight(group, 40, 40);
-    return;
-  }
-  if (shape === "drop") {
-    group.append(svgEl("path", {
-      d: "M50 14 C50 14 80 46 80 64 A30 30 0 1 1 20 64 C20 46 50 14 50 14 Z",
-      ...common,
-    }));
-    addHighlight(group, 40, 58);
-    return;
-  }
-  if (shape === "cloud") {
-    group.append(svgEl("path", {
-      d: "M32 66 C18 66 16 50 30 48 C30 34 46 30 54 40 C64 28 82 34 80 50 C94 52 92 70 76 70 C70 80 38 78 32 66 Z",
-      ...common,
-    }));
-    return;
-  }
-  if (shape === "star4") {
-    group.append(svgEl("path", {
-      d: "M50 14 L58 42 L88 50 L58 58 L50 88 L42 58 L12 50 L42 42 Z",
-      ...common,
-    }));
-    return;
-  }
-  if (shape === "clover") {
-    for (const [cx, cy] of [[50, 34], [34, 50], [66, 50], [50, 64]]) {
-      group.append(svgEl("circle", { cx, cy, r: 14, ...common }));
-    }
-    group.append(svgEl("rect", { x: 47, y: 74, width: 6, height: 14, rx: 2, fill: edge }));
-    return;
-  }
-  if (shape === "flower") {
-    for (let i = 0; i < 6; i += 1) {
-      group.append(svgEl("ellipse", {
-        cx: 50,
-        cy: 26,
-        rx: 8,
-        ry: 14,
-        fill: color,
-        stroke: edge,
-        "stroke-width": 1.4,
-        transform: `rotate(${i * 60} 50 52)`,
-      }));
-    }
-    group.append(svgEl("circle", { cx: 50, cy: 52, r: 12, fill: shadeHex(color, 28), stroke: edge, "stroke-width": 1.5 }));
-  }
-}
-
-function addAccessory(group, accessory, faceY) {
-  if (!accessory || accessory === "none") return;
-  if (accessory === "glasses") {
-    group.append(svgEl("circle", { cx: 40, cy: faceY, r: 8, fill: "none", stroke: "#2c241b", "stroke-width": 1.8 }));
-    group.append(svgEl("circle", { cx: 60, cy: faceY, r: 8, fill: "none", stroke: "#2c241b", "stroke-width": 1.8 }));
-    group.append(svgEl("path", { d: `M48 ${faceY} H52`, stroke: "#2c241b", "stroke-width": 1.8 }));
-    group.append(svgEl("path", { d: `M32 ${faceY} H24 M68 ${faceY} H76`, stroke: "#2c241b", "stroke-width": 1.6 }));
-    return;
-  }
-  if (accessory === "bow") {
-    group.append(svgEl("ellipse", { cx: 40, cy: 20, rx: 10, ry: 6, class: "bow" }));
-    group.append(svgEl("ellipse", { cx: 60, cy: 20, rx: 10, ry: 6, class: "bow" }));
-    group.append(svgEl("circle", { cx: 50, cy: 20, r: 3.4, class: "bow-knot" }));
-    return;
-  }
-  if (accessory === "antenna") {
-    group.append(svgEl("path", { d: "M50 24 V8", stroke: "#2c241b", "stroke-width": 2, "stroke-linecap": "round" }));
-    group.append(svgEl("circle", { cx: 50, cy: 7, r: 4, class: "flame" }));
-    return;
-  }
-  if (accessory === "stem") {
-    group.append(svgEl("path", { d: "M50 28 V10", stroke: "#2c241b", "stroke-width": 2, "stroke-linecap": "round" }));
-    group.append(svgEl("ellipse", { cx: 58, cy: 14, rx: 7, ry: 4, class: "leaf-bit" }));
-    return;
-  }
-  if (accessory === "torch" || accessory === "flame") {
-    group.append(svgEl("rect", { x: 76, y: 40, width: 4, height: 22, rx: 1, class: "ink" }));
-    group.append(svgEl("ellipse", { cx: 78, cy: 34, rx: 6, ry: 8, class: "flame" }));
-    group.append(svgEl("ellipse", { cx: 78, cy: 36, rx: 3, ry: 4, class: "flame-core" }));
-    return;
-  }
-  if (accessory === "wings") {
-    group.append(svgEl("path", { d: "M24 50 C8 40 8 62 22 66 C14 54 16 46 24 50 Z", class: "wing" }));
-    group.append(svgEl("path", { d: "M76 50 C92 40 92 62 78 66 C86 54 84 46 76 50 Z", class: "wing" }));
-    return;
-  }
-  if (accessory === "hammer") {
-    group.append(svgEl("rect", { x: 74, y: 36, width: 16, height: 7, rx: 1.5, class: "ink" }));
-    group.append(svgEl("rect", { x: 80, y: 42, width: 4, height: 20, rx: 1, class: "ink" }));
-    return;
-  }
-  if (accessory === "mask") {
-    group.append(svgEl("rect", { x: 28, y: faceY - 7, width: 44, height: 14, rx: 7, class: "mask-band" }));
-    group.append(svgEl("circle", { cx: 40, cy: faceY, r: 3, class: "mask-slit" }));
-    group.append(svgEl("circle", { cx: 60, cy: faceY, r: 3, class: "mask-slit" }));
-    return;
-  }
-  if (accessory === "helmet") {
-    group.append(svgEl("path", {
-      d: "M26 46 Q50 12 74 46",
-      fill: "none",
-      stroke: "#2c241b",
-      "stroke-width": 5,
-      "stroke-linecap": "round",
-    }));
-    group.append(svgEl("rect", { x: 46, y: 16, width: 8, height: 10, rx: 2, class: "ink" }));
-    return;
-  }
-  if (accessory === "eyes") {
-    for (const cx of [32, 50, 68]) {
-      group.append(svgEl("circle", { cx, cy: faceY - 16, r: 4.2, class: "eye-white" }));
-      group.append(svgEl("circle", { cx: cx + 1, cy: faceY - 15, r: 1.7, class: "pupil" }));
-    }
-    return;
-  }
-  if (accessory === "spark") {
-    group.append(svgEl("path", { d: "M78 18 L81 26 L89 28 L81 30 L78 38 L75 30 L67 28 L75 26 Z", class: "flame" }));
-    return;
-  }
-  if (accessory === "wreath") {
-    group.append(svgEl("path", {
-      d: "M30 34 Q50 8 70 34",
-      fill: "none",
-      stroke: "#4f6b46",
-      "stroke-width": 4,
-      "stroke-linecap": "round",
-    }));
-    return;
-  }
-  if (accessory === "tiara") {
-    group.append(svgEl("path", { d: "M30 28 H70 L62 16 L50 26 L38 14 L30 28 Z", class: "bow-knot" }));
-    return;
-  }
-  if (accessory === "trident") {
-    group.append(svgEl("path", {
-      d: "M80 20 V62 M72 20 V32 M88 20 V32 M72 32 H88",
-      fill: "none",
-      stroke: "#2c241b",
-      "stroke-width": 2,
-      "stroke-linecap": "round",
-    }));
-    return;
-  }
-  group.append(svgEl("circle", { cx: 78, cy: 22, r: 8, class: "pin-face" }));
-  group.append(svgEl("circle", { cx: 78, cy: 22, r: 2.4, class: "pin-dot" }));
-}
-
-function appendBotGraphic(parent, look, delay) {
-  const svg = svgEl("svg", { viewBox: "0 0 100 100", "aria-hidden": "true", focusable: "false" });
-  svg.style.setProperty("--blink", `${(delay * 0.73).toFixed(2)}s`);
-  const shape = SHAPES.has(look.shape) ? look.shape : "sphere";
-  const color = sanitizeColor(look.color);
-  svg.append(svgEl("ellipse", { cx: 50, cy: 92, rx: 22, ry: 5, class: "shadow" }));
-  drawShape(svg, shape, color);
-  const faceY = FACE_Y[shape] || 50;
-  addFace(svg, faceY);
-  addAccessory(svg, look.accessory, faceY);
-  parent.append(svg);
-}
-
-function appendScene(parent, kind) {
-  const svg = svgEl("svg", {
-    viewBox: "0 0 360 110",
-    class: "room-scene",
-    "aria-hidden": "true",
-    focusable: "false",
-  });
-  paint(svg, SHELL);
-  paint(svg, SCENES[kind] || SCENES.desk);
-  parent.append(svg);
-}
-
-function htmlEl(tag, className) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  return node;
-}
-
-const DEFAULT_LOOK = { shape: "sphere", color: DEFAULT_COLOR, accessory: "none" };
-
-function nameDelay(name) {
-  let hash = 0;
-  for (let i = 0; i < name.length; i += 1) hash = (hash * 33 + name.charCodeAt(i)) >>> 0;
-  return (hash % 28) / 10;
-}
-
-const ui = {
-  conn: null,
-  connText: null,
-  usage: null,
-  usageFill: null,
-  usagePct: null,
-  usageReset: null,
-  gate: null,
-  gateTitle: null,
-  gateBody: null,
-  floor: null,
-  phase: "idle",
-};
-
-const botNodes = new Map();
+const ui = {};
 let state = createState();
 let structureKey = "";
+let selectedRoom = "";
+let activity = [];
+let sceneApi = null;
 let generation = 0;
 let source = null;
 let retryTimer = null;
 let attempt = 0;
 let lastId = "";
 
+function h(tag, className) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  return node;
+}
+
 function setConn(mode, text) {
-  ui.conn.dataset.state = mode;
   ui.connText.textContent = text;
+  ui.liveDot.dataset.state = mode;
 }
 
 function showGate(mode) {
   if (mode === "off") {
     ui.gate.hidden = true;
-    ui.floor.hidden = false;
+    ui.stage.hidden = false;
     return;
   }
-  ui.floor.hidden = true;
+  ui.stage.hidden = true;
   ui.gate.hidden = false;
   if (mode === "bad-topic") {
     ui.gateTitle.textContent = "That topic name does not work";
@@ -825,133 +460,192 @@ function structureSignature() {
   });
 }
 
-function buildFloor() {
-  botNodes.clear();
-  ui.floor.replaceChildren();
-  const groups = groupRoster(state);
-  if (!groups.length) {
-    const note = htmlEl("p", "waiting");
-    note.textContent = ui.phase === "loading"
-      ? "Loading the last day of messages…"
-      : ui.phase === "demo"
-        ? "Opening the demo office…"
-        : "Waiting for a roster…";
-    ui.floor.append(note);
-    return;
-  }
-  for (const [room, names] of groups) {
-    const card = htmlEl("article", `room kind-${roomKind(room)}${names.length >= 5 ? " room-wide" : ""}`);
-    const sceneWrap = htmlEl("div", "scene-wrap");
-    appendScene(sceneWrap, roomKind(room));
-    card.append(sceneWrap);
-
-    const head = htmlEl("div", "room-head");
-    const title = htmlEl("h2", "room-title");
-    title.textContent = room;
-    const count = htmlEl("span", "count");
-    count.textContent = String(names.length);
-    head.append(title, count);
-    card.append(head);
-
-    const bots = htmlEl("div", "bots");
-    for (const name of names) {
-      const link = state.chat[name];
-      const linked = isSafeChatLink(link);
-      const bot = htmlEl(linked ? "a" : "div", linked ? "bot has-link" : "bot");
-      if (linked) {
-        bot.setAttribute("href", link);
-        bot.rel = "noopener";
-      }
-      const delay = nameDelay(name);
-      const bubble = htmlEl("div", "bubble status-unknown");
-      const step = htmlEl("p", "step");
-      const ago = htmlEl("time", "ago");
-      bubble.append(step, ago);
-
-      const lift = htmlEl("div", "lift");
-      const figure = htmlEl("div", "figure");
-      figure.style.setProperty("--bob", `${delay.toFixed(2)}s`);
-      const look = state.looks[name] || DEFAULT_LOOK;
-      appendBotGraphic(figure, look, delay);
-      lift.append(figure);
-
-      const plate = htmlEl("div", "nameplate");
-      const label = htmlEl("span", "name");
-      label.textContent = name;
-      label.title = name;
-      const pip = htmlEl("span", "usage-pip");
-      const pipFill = htmlEl("span", "usage-pip-fill");
-      pip.hidden = true;
-      pip.append(pipFill);
-      plate.append(label, pip);
-
-      bot.append(bubble, lift, plate);
-      bots.append(bot);
-      botNodes.set(name, { root: bot, bubble, step, ago, pip, pipFill });
-    }
-    card.append(bots);
-    ui.floor.append(card);
-  }
+function pushActivity(name, entry) {
+  if (!entry) return;
+  activity.unshift({ name, step: entry.step || STATUS_WORD[entry.status] || "", time: entry.time });
+  if (activity.length > 8) activity.length = 8;
 }
 
-function patchBots(now = Date.now()) {
+function consume(event) {
+  const ok = applyNtfyEvent(state, event);
+  if (!ok) return false;
+  const payload = parseFeedMessage(event.message);
+  if (payload && typeof payload.bot === "string" && state.status[payload.bot]) {
+    pushActivity(payload.bot, state.status[payload.bot]);
+  }
+  return true;
+}
+
+function counts() {
+  const tally = { working: 0, waiting_user: 0, error: 0, idle: 0, done: 0 };
   for (const name of state.roster) {
-    const node = botNodes.get(name);
-    if (!node) continue;
-    const entry = state.status[name];
-    const status = entry ? entry.status : "unknown";
-    node.root.dataset.status = status === "unknown" ? "quiet" : status;
-    node.root.style.opacity = String(entry ? idleOpacity(entry.status, entry.time, now) : 1);
-    node.bubble.className = `bubble status-${status}`;
-    const step = entry && entry.step ? entry.step : (STATUS_LABEL[status] || "No news yet");
-    node.step.textContent = step;
-    if (entry && entry.time) {
-      node.ago.textContent = formatAgo(entry.time, now);
-      node.ago.dateTime = new Date(entry.time * 1000).toISOString();
-    } else {
-      node.ago.textContent = "";
-      node.ago.dateTime = "";
-    }
-    const pct = state.usage ? state.usage.bots[name] : undefined;
-    if (pct == null) {
-      node.pip.hidden = true;
-      node.pip.removeAttribute("title");
-    } else {
-      node.pip.hidden = false;
-      node.pipFill.style.width = `${pct}%`;
-      node.pip.title = `Usage ${formatPct(pct)}`;
-    }
+    const status = state.status[name]?.status;
+    if (status && status in tally) tally[status] += 1;
   }
+  return tally;
 }
 
-function patchUsage(now = new Date()) {
+function chooseRoom(groups) {
+  if (selectedRoom && groups.some(([room]) => room === selectedRoom)) return selectedRoom;
+  const working = groups.find(([, names]) => names.some((name) => state.status[name]?.status === "working"));
+  return (working || groups[0] || ["", []])[0];
+}
+
+function renderHud() {
+  const tally = counts();
+  ui.countWork.textContent = String(tally.working);
+  ui.countWait.textContent = String(tally.waiting_user);
+  ui.countError.textContent = String(tally.error);
+  ui.countRest.textContent = String(tally.idle);
+  const groups = groupRoster(state);
+  selectedRoom = chooseRoom(groups);
+  ui.rooms.replaceChildren();
+  const head = h("div", "panel-label");
+  const headText = h("span");
+  headText.textContent = "Rooms";
+  const headMeta = h("span");
+  headMeta.textContent = `${groups.length} · ${state.roster.length} bots`;
+  head.append(headText, headMeta);
+  ui.rooms.append(head);
+  groups.forEach(([room, names], index) => {
+    const button = h("button", "room-btn");
+    button.type = "button";
+    if (room === selectedRoom) button.setAttribute("aria-current", "true");
+    const num = h("span", "room-num");
+    num.textContent = String(index + 1);
+    const label = h("span", "room-name");
+    label.textContent = room;
+    const dots = h("span", "room-dots");
+    for (const name of names.slice(0, 8)) {
+      const dot = h("i");
+      dot.style.background = state.looks[name]?.color || "#9aa0a6";
+      dots.append(dot);
+    }
+    const count = h("span", "room-count");
+    count.textContent = String(names.length);
+    button.append(num, label, dots, count);
+    button.addEventListener("click", () => {
+      selectedRoom = room;
+      renderHud();
+      sceneApi?.focus(room);
+    });
+    ui.rooms.append(button);
+  });
+
+  ui.active.replaceChildren();
+  const current = groups.find(([room]) => room === selectedRoom);
+  const names = current ? current[1] : [];
+  const banner = h("div", "active-banner");
+  const kicker = h("p", "kicker");
+  kicker.textContent = current ? current[0] : "Office";
+  const big = h("p", "active-count");
+  const activeN = names.filter((name) => state.status[name]?.status === "working").length;
+  big.textContent = `${names.length} on this floor`;
+  const sub = h("p", "active-sub");
+  sub.textContent = activeN ? `${activeN} working` : "Nobody working just now";
+  banner.append(kicker, big, sub);
+  ui.active.append(banner);
+  const list = h("div", "active-list");
+  const ordered = [...names].sort((a, b) => rankStatus(state.status[a]?.status) - rankStatus(state.status[b]?.status));
+  for (const name of ordered) {
+    const entry = state.status[name];
+    const row = h("div", "person");
+    const dot = h("i");
+    dot.style.background = state.looks[name]?.color || "#9aa0a6";
+    const copy = h("div");
+    const who = h("strong");
+    who.textContent = name;
+    const meta = h("em");
+    meta.textContent = entry ? (STATUS_WORD[entry.status] || "") : "No news yet";
+    const step = h("p");
+    step.textContent = entry?.step || "";
+    copy.append(who, meta, step);
+    row.append(dot, copy);
+    list.append(row);
+  }
+  ui.active.append(list);
+
+  ui.activity.replaceChildren();
+  const activityTitle = h("div", "panel-label");
+  activityTitle.textContent = "Activity";
+  ui.activity.append(activityTitle);
+  if (!activity.length) {
+    const empty = h("p", "empty-note");
+    empty.textContent = "Steps will show up here.";
+    ui.activity.append(empty);
+  }
+  for (const item of activity) {
+    const row = h("p", "log-row");
+    const time = h("time");
+    time.textContent = formatClock(new Date(item.time * 1000));
+    const who = h("b");
+    who.textContent = item.name;
+    const step = h("span");
+    step.textContent = item.step;
+    row.append(time, who, step);
+    ui.activity.append(row);
+  }
+
+  ui.limit.replaceChildren();
+  const limitTitle = h("div", "panel-label");
+  const limitName = h("span");
+  limitName.textContent = "Weekly limit";
+  const limitWhen = h("span");
+  limitWhen.textContent = state.usage ? formatCountdown(state.usage.resetsAt) : "";
+  limitTitle.append(limitName, limitWhen);
+  ui.limit.append(limitTitle);
   if (!state.usage) {
-    ui.usage.hidden = true;
-    ui.usage.removeAttribute("aria-label");
+    const empty = h("p", "empty-note");
+    empty.textContent = "No usage report yet.";
+    ui.limit.append(empty);
     return;
   }
-  ui.usage.hidden = false;
-  ui.usageFill.style.width = `${state.usage.total}%`;
-  ui.usagePct.textContent = formatPct(state.usage.total);
-  ui.usageReset.textContent = formatReset(state.usage.resetsAt, now);
-  ui.usage.setAttribute("aria-label", `Fleet usage ${formatPct(state.usage.total)}`);
+  const figure = h("p", "limit-figure");
+  figure.textContent = formatPct(state.usage.total);
+  const track = h("span", "limit-track");
+  const fill = h("span", "limit-fill");
+  fill.style.width = `${state.usage.total}%`;
+  track.append(fill);
+  ui.limit.append(figure, track);
+  const ranked = Object.entries(state.usage.bots)
+    .filter(([name]) => state.roster.includes(name))
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4);
+  for (const [name, pct] of ranked) {
+    const row = h("div", "limit-row");
+    const dot = h("i");
+    dot.style.background = state.looks[name]?.color || "#9aa0a6";
+    const who = h("span");
+    who.textContent = name;
+    const bar = h("span", "mini-track");
+    const mini = h("span", "mini-fill");
+    mini.style.width = `${pct}%`;
+    bar.append(mini);
+    const num = h("b");
+    num.textContent = formatPct(pct);
+    row.append(dot, who, bar, num);
+    ui.limit.append(row);
+  }
 }
 
-function render() {
+function rankStatus(status) {
+  return { working: 0, waiting_user: 1, error: 2, done: 3, idle: 4 }[status] ?? 5;
+}
+
+function renderAll() {
   const signature = structureSignature();
-  if (signature !== structureKey) {
-    structureKey = signature;
-    buildFloor();
-  }
-  patchBots();
-  patchUsage();
+  const structural = signature !== structureKey;
+  if (structural) structureKey = signature;
+  renderHud();
+  sceneApi?.sync(state, { structural, selected: selectedRoom });
 }
 
 function resetOffice() {
   state = createState();
   structureKey = "";
+  selectedRoom = "";
+  activity = [];
   lastId = "";
-  botNodes.clear();
 }
 
 function stopNet() {
@@ -978,7 +672,7 @@ function ingestNdjson(text) {
       continue;
     }
     if (event && typeof event.id === "string" && /^[A-Za-z0-9]{1,128}$/.test(event.id)) lastId = event.id;
-    applyNtfyEvent(state, event);
+    consume(event);
   }
 }
 
@@ -1004,7 +698,6 @@ function openStream(topic, gen) {
   stream.onopen = () => {
     if (gen !== generation) return;
     attempt = 0;
-    ui.phase = "live";
     setConn("live", "Live");
   };
   stream.onmessage = (ev) => {
@@ -1016,13 +709,12 @@ function openStream(topic, gen) {
       return;
     }
     if (event && typeof event.id === "string" && /^[A-Za-z0-9]{1,128}$/.test(event.id)) lastId = event.id;
-    if (applyNtfyEvent(state, event)) render();
+    if (consume(event)) renderAll();
   };
   stream.onerror = () => {
     stream.close();
     if (source === stream) source = null;
     if (gen !== generation) return;
-    ui.phase = "retry";
     setConn("wait", "Reconnecting…");
     schedule(() => openStream(topic, gen), gen);
   };
@@ -1031,9 +723,7 @@ function openStream(topic, gen) {
 async function openTopic(topic, gen) {
   const urls = feedUrls(topic);
   if (!urls || gen !== generation) return;
-  ui.phase = "loading";
-  setConn("wait", "Loading recent messages…");
-  render();
+  setConn("wait", "Loading…");
   try {
     const response = await fetch(urls.poll, {
       cache: "no-store",
@@ -1042,22 +732,19 @@ async function openTopic(topic, gen) {
     });
     if (gen !== generation) return;
     if (!response.ok) {
-      ui.phase = "retry";
-      setConn("bad", response.status === 401 || response.status === 403
-        ? "That topic is not public"
-        : "Could not open the topic");
+      setConn("bad", response.status === 401 || response.status === 403 ? "Topic is not public" : "Could not open the topic");
       schedule(() => openTopic(topic, gen), gen);
       return;
     }
     ingestNdjson(await response.text());
     if (gen !== generation) return;
-    ui.phase = "live";
-    render();
+    showGate("off");
+    await ensureScene();
+    renderAll();
     attempt = 0;
     openStream(topic, gen);
   } catch {
     if (gen !== generation) return;
-    ui.phase = "retry";
     setConn("wait", "Reconnecting…");
     schedule(() => openTopic(topic, gen), gen);
   }
@@ -1068,21 +755,21 @@ function connectFromHash() {
   resetOffice();
   const parsed = topicFromHash(location.hash);
   if (!parsed.topic && !parsed.error) {
-    ui.phase = "idle";
-    setConn("idle", "Add your topic after #");
+    setConn("idle", "Add a topic");
     showGate("need-topic");
-    ui.usage.hidden = true;
     return;
   }
   if (parsed.error) {
-    ui.phase = "idle";
-    setConn("bad", "Check the topic after #");
+    setConn("bad", "Check the topic");
     showGate("bad-topic");
-    ui.usage.hidden = true;
     return;
   }
   showGate("off");
   const gen = generation;
+  ensureScene().then(() => {
+    if (gen !== generation) return;
+    renderAll();
+  });
   openTopic(parsed.topic, gen);
 }
 
@@ -1090,44 +777,88 @@ async function startDemo() {
   stopNet();
   resetOffice();
   showGate("off");
-  ui.phase = "demo";
-  setConn("demo", "Demo office");
-  render();
-  try {
-    const fixture = await import("./fixture.js");
-    for (const event of fixture.buildFixture(Date.now())) applyNtfyEvent(state, event);
-    render();
-  } catch {
-    setConn("bad", "Demo fixture failed to load");
+  setConn("demo", "Demo");
+  const fixture = await import("./fixture.js");
+  for (const event of fixture.buildFixture(Date.now())) consume(event);
+  await ensureScene();
+  renderAll();
+}
+
+async function ensureScene() {
+  if (sceneApi) return sceneApi;
+  const mod = await import("./scene.js");
+  sceneApi = mod.createScene(ui.view, ui.labels);
+  sceneApi.setMode(ui.mode);
+  sceneApi.setTour(ui.tour);
+  return sceneApi;
+}
+
+export function applyExternalEvents(events) {
+  if (!ui.stage) return;
+  stopNet();
+  resetOffice();
+  showGate("off");
+  setConn("demo", "Preview");
+  for (const event of events) consume(event);
+  return ensureScene().then(() => renderAll());
+}
+
+function tickClock() {
+  ui.clock.textContent = formatClock(new Date());
+  if (state.usage && ui.limit.querySelector(".panel-label span:last-child")) {
+    const when = ui.limit.querySelector(".panel-label span:last-child");
+    when.textContent = formatCountdown(state.usage.resetsAt);
   }
 }
 
 function boot() {
-  ui.conn = document.querySelector("#conn");
-  ui.connText = document.querySelector("#conn-text");
-  ui.usage = document.querySelector("#usage");
-  ui.usageFill = document.querySelector("#usage-fill");
-  ui.usagePct = document.querySelector("#usage-pct");
-  ui.usageReset = document.querySelector("#usage-reset");
+  ui.stage = document.querySelector("#stage");
+  ui.view = document.querySelector("#view");
+  ui.labels = document.querySelector("#labels");
   ui.gate = document.querySelector("#gate");
   ui.gateTitle = document.querySelector("#gate-title");
   ui.gateBody = document.querySelector("#gate-body");
-  ui.floor = document.querySelector("#floor");
+  ui.connText = document.querySelector("#conn-text");
+  ui.liveDot = document.querySelector("#live-dot");
+  ui.clock = document.querySelector("#clock");
+  ui.rooms = document.querySelector("#rooms");
+  ui.active = document.querySelector("#active");
+  ui.activity = document.querySelector("#activity");
+  ui.limit = document.querySelector("#limit");
+  ui.countWork = document.querySelector("#count-work");
+  ui.countWait = document.querySelector("#count-wait");
+  ui.countError = document.querySelector("#count-error");
+  ui.countRest = document.querySelector("#count-rest");
+  ui.mode = "night";
+  ui.tour = false;
 
-  const demo = isDemoSearch(location.search);
-  if (demo) startDemo();
-  else connectFromHash();
+  document.querySelector("#mode-day").addEventListener("click", () => {
+    ui.mode = "day";
+    document.querySelector("#mode-day").setAttribute("aria-pressed", "true");
+    document.querySelector("#mode-night").setAttribute("aria-pressed", "false");
+    sceneApi?.setMode("day");
+  });
+  document.querySelector("#mode-night").addEventListener("click", () => {
+    ui.mode = "night";
+    document.querySelector("#mode-night").setAttribute("aria-pressed", "true");
+    document.querySelector("#mode-day").setAttribute("aria-pressed", "false");
+    sceneApi?.setMode("night");
+  });
+  document.querySelector("#mode-tour").addEventListener("click", () => {
+    ui.tour = !ui.tour;
+    document.querySelector("#mode-tour").setAttribute("aria-pressed", ui.tour ? "true" : "false");
+    sceneApi?.setTour(ui.tour);
+  });
 
+  tickClock();
+  window.setInterval(tickClock, 1000);
   window.addEventListener("hashchange", () => {
     if (!isDemoSearch(location.search)) connectFromHash();
   });
   window.addEventListener("pagehide", stopNet);
-  window.setInterval(() => {
-    if (ui.floor && !ui.floor.hidden) {
-      patchBots();
-      patchUsage();
-    }
-  }, 15000);
+  if (isDemoSearch(location.search)) startDemo();
+  else connectFromHash();
 }
 
 if (typeof document !== "undefined") boot();
+

@@ -15,6 +15,7 @@ import {
   isSafeChatLink,
   roomKind,
   sanitizeAccessory,
+  sanitizeAvatar,
   sanitizeColor,
   topicFromHash,
 } from "../office.js";
@@ -35,10 +36,13 @@ describe("privacy surface", () => {
     assert.match(html, /script-src 'self'/);
     assert.match(html, /style-src 'self'/);
     assert.doesNotMatch(html, /unsafe-inline|unsafe-eval/);
-    for (const file of [html, css, js]) {
+    const scene = read("scene.js");
+    for (const file of [html, css, js, scene]) {
       assert.doesNotMatch(file, /\.innerHTML\b|insertAdjacentHTML|document\.write|\.outerHTML\b|\beval\s*\(/);
       assert.doesNotMatch(file, /localStorage|sessionStorage|indexedDB/);
     }
+    const sceneUrls = scene.match(/https?:\/\/[^\s"'`)]+/g) || [];
+    assert.deepEqual(sceneUrls, []);
     const jsUrls = js.match(/https?:\/\/[^\s"'`)]+/g) || [];
     for (const url of jsUrls) {
       assert.ok(url.startsWith("https://ntfy.sh") || url === "http://www.w3.org/2000/svg", url);
@@ -104,6 +108,20 @@ describe("untrusted messages", () => {
     assert.equal([...long].length, 80);
     assert.ok(long.endsWith("…"));
     assert.equal(clampStep(LONG_STEP).length <= 80, true);
+  });
+
+  it("accepts only hashed avatar files", () => {
+    assert.equal(sanitizeAvatar("a/0123456789ab.png"), "a/0123456789ab.png");
+    for (const bad of [
+      "a/0123456789AB.png",
+      "a/0123456789abc.png",
+      "a/0123456789ab.jpg",
+      "../a/0123456789ab.png",
+      "https://evil.example/a/0123456789ab.png",
+      "a/0123456789ab.png?x=1",
+    ]) {
+      assert.equal(sanitizeAvatar(bad), "", bad);
+    }
   });
 
   it("maps unknown accessories to a generic marker", () => {
@@ -179,6 +197,9 @@ describe("office layout", () => {
     assert.deepEqual(groups, [["Desk area", ["Pip"]], ["open floor", ["Moss"]]]);
     assert.equal(roomKind("manager's office"), "manager");
     assert.equal(roomKind("coffee bar"), "coffee");
+    assert.equal(roomKind("kitchen"), "kitchen");
+    assert.equal(roomKind("claims desk"), "claims");
+    assert.equal(roomKind("property office"), "property");
     const now = 1_700_000_000_000;
     assert.equal(idleOpacity("idle", now / 1000 - 60, now), 1);
     assert.equal(idleOpacity("working", now / 1000 - 7200, now), 1);

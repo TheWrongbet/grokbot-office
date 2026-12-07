@@ -1,6 +1,6 @@
 # Live office
 
-A static floor plan for a fleet of assistants. It subscribes to a public [ntfy.sh](https://ntfy.sh) topic and draws whoever is on the roster. There is no build step. GitHub Pages can serve these files as they are.
+An isometric office for a fleet of assistants, drawn in the browser with a vendored copy of three.js. It subscribes to a public [ntfy.sh](https://ntfy.sh) topic and stands each bot in the room the feed assigns. There is no build step. GitHub Pages can serve these files as they are.
 
 ## The topic stays in the link
 
@@ -34,13 +34,13 @@ Each event's `message` field is a JSON string. Anything that does not parse is i
 | Kind | Shape |
 | --- | --- |
 | Roster | `{"roster":["name"]}` |
-| Looks | `{"looks":{"name":{"shape":"sphere","color":"#888888","accessory":"none"}}}` |
+| Looks | `{"looks":{"name":{"shape":"sphere","color":"#888888","accessory":"none","avatar":"a/0123456789ab.png"}}}` |
 | Rooms | `{"rooms":{"name":"desk area"}}` |
 | Chat | `{"chat":{"name":"grokbot://app/v1/agent?id=..."}}` |
 | Status | `{"bot":"name","status":"working","step":"..."}` |
 | Usage | `{"type":"usage","total_used_pct":37,"resets_at":"...","bots":{"name":4}}` |
 
-Status is one of `working`, `idle`, `waiting_user`, `error`, `done`. Shapes: `sphere`, `rounded_square`, `cloud`, `star4`, `clover`, `bubble`, `flower`, `drop`, `pill`, `triangle`, `hexagon`. A roster bot with no look is a grey sphere. One zone is drawn per distinct room.
+Status is one of `working`, `idle`, `waiting_user`, `error`, `done`. An `avatar` is used only when it matches `a/` plus 12 lowercase hex characters and `.png`. Anything else is dropped and the bot gets an initials disc in its color. Portrait files live in `a/` under those opaque names. One furnished zone is drawn per distinct room, inside a single office shell. Day, Night, and Tour sit in the top bar. Drag orbits the camera and the scroll wheel zooms.
 
 Topic names have to match ntfy's public topic rules: 1–64 characters, starting with a letter or number, then letters, numbers, `_`, or `-`.
 

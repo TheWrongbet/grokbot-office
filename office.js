@@ -1,3 +1,5 @@
+import { decryptFallback, FALLBACK_FILE } from "./fallback-crypto.js";
+
 const SHAPES = new Set([
   "sphere",
   "rounded_square",
@@ -271,6 +273,34 @@ export function applyNtfyEvent(state, event) {
   if (!payload) return false;
   applyPayload(state, payload, { time: event.time });
   return true;
+}
+
+export function applyFallbackIfEmpty(state, payloads) {
+  if (!state || state.roster.length > 0) return false;
+  if (!Array.isArray(payloads)) return false;
+  for (const payload of payloads) applyPayload(state, payload);
+  return state.roster.length > 0;
+}
+
+async function readFallback(secret) {
+  try {
+    const response = await fetch(FALLBACK_FILE, {
+      cache: "no-store",
+      referrerPolicy: "no-referrer",
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok) return null;
+    const envelope = await response.json();
+    return await decryptFallback(secret, envelope);
+  } catch {
+    return null;
+  }
+}
+
+async function fillFromFallback(secret, gen) {
+  const payloads = await readFallback(secret);
+  if (gen !== generation) return false;
+  return applyFallbackIfEmpty(state, payloads);
 }
 
 export function topicFromHash(hash) {
@@ -732,11 +762,20 @@ async function openTopic(topic, gen) {
     });
     if (gen !== generation) return;
     if (!response.ok) {
+      if (await fillFromFallback(topic, gen)) {
+        if (gen !== generation) return;
+        showGate("off");
+        await ensureScene();
+        renderAll();
+      }
+      if (gen !== generation) return;
       setConn("bad", response.status === 401 || response.status === 403 ? "Topic is not public" : "Could not open the topic");
       schedule(() => openTopic(topic, gen), gen);
       return;
     }
     ingestNdjson(await response.text());
+    if (gen !== generation) return;
+    await fillFromFallback(topic, gen);
     if (gen !== generation) return;
     showGate("off");
     await ensureScene();
@@ -744,6 +783,13 @@ async function openTopic(topic, gen) {
     attempt = 0;
     openStream(topic, gen);
   } catch {
+    if (gen !== generation) return;
+    if (await fillFromFallback(topic, gen)) {
+      if (gen !== generation) return;
+      showGate("off");
+      await ensureScene();
+      renderAll();
+    }
     if (gen !== generation) return;
     setConn("wait", "Reconnecting…");
     schedule(() => openTopic(topic, gen), gen);

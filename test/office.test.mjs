@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import {
+  applyFallbackIfEmpty,
   applyNtfyEvent,
   applyPayload,
   backoffDelay,
@@ -32,17 +33,20 @@ describe("privacy surface", () => {
     const html = read("index.html");
     const css = read("office.css");
     const js = read("office.js");
-    assert.match(html, /connect-src https:\/\/ntfy\.sh/);
+    assert.match(html, /connect-src 'self' https:\/\/ntfy\.sh/);
     assert.match(html, /script-src 'self'/);
     assert.match(html, /style-src 'self'/);
     assert.doesNotMatch(html, /unsafe-inline|unsafe-eval/);
     const scene = read("scene.js");
-    for (const file of [html, css, js, scene]) {
+    const crypto = read("fallback-crypto.js");
+    for (const file of [html, css, js, scene, crypto]) {
       assert.doesNotMatch(file, /\.innerHTML\b|insertAdjacentHTML|document\.write|\.outerHTML\b|\beval\s*\(/);
       assert.doesNotMatch(file, /localStorage|sessionStorage|indexedDB/);
     }
     const sceneUrls = scene.match(/https?:\/\/[^\s"'`)]+/g) || [];
     assert.deepEqual(sceneUrls, []);
+    const cryptoUrls = crypto.match(/https?:\/\/[^\s"'`)]+/g) || [];
+    assert.deepEqual(cryptoUrls, []);
     const jsUrls = js.match(/https?:\/\/[^\s"'`)]+/g) || [];
     for (const url of jsUrls) {
       assert.ok(url.startsWith("https://ntfy.sh") || url === "http://www.w3.org/2000/svg", url);
@@ -185,6 +189,29 @@ describe("untrusted messages", () => {
     assert.equal(applyNtfyEvent(state, { event: "message", message: "hello" }), false);
     assert.equal(applyNtfyEvent(state, { event: "message", message: "[1,2]" }), false);
     assert.deepEqual(state.roster, []);
+  });
+
+  it("uses fallback payloads only when the live roster is empty", () => {
+    const empty = createState();
+    assert.equal(applyFallbackIfEmpty(empty, [
+      { roster: ["Sample Alpha"] },
+      { looks: { "Sample Alpha": { shape: "sphere", color: "#e07a5f", accessory: "none" } } },
+      { rooms: { "Sample Alpha": "desk area" } },
+    ]), true);
+    assert.deepEqual(empty.roster, ["Sample Alpha"]);
+    assert.equal(empty.looks["Sample Alpha"].color, "#e07a5f");
+    assert.equal(empty.rooms["Sample Alpha"], "desk area");
+
+    const live = createState();
+    applyPayload(live, { roster: ["Live Bot"] });
+    applyPayload(live, { looks: { "Live Bot": { shape: "cloud", color: "#8ecae6", accessory: "none" } } });
+    assert.equal(applyFallbackIfEmpty(live, [
+      { roster: ["Sample Alpha"] },
+      { looks: { "Sample Alpha": { shape: "sphere", color: "#e07a5f", accessory: "none" } } },
+    ]), false);
+    assert.deepEqual(live.roster, ["Live Bot"]);
+    assert.equal(live.looks["Live Bot"].color, "#8ecae6");
+    assert.equal(live.looks["Sample Alpha"], undefined);
   });
 });
 
